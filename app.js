@@ -236,15 +236,19 @@
     }
 
     function load(src, cues, list) {
+      st.cues = cues || []; st.list = list || [];
+      /* 同一个音频不重建：重绘页面时不能打断正在播放的朗读 */
+      if (el && st.src === src) return;
       if (el) { try { el.pause(); } catch (e) {} }
-      st.src = src; st.cues = cues || []; st.list = list || [];
+      st.src = src;
       st.idx = 0; st.playing = false; st.paused = false; st.note = ""; st.seekTo = null;
       el = new Audio();
       el.preload = "auto";
       el.playbackRate = st.rate;
+      el.addEventListener("loadedmetadata", function () { emit(); });
       el.addEventListener("timeupdate", function () { syncIdx(); emit(); });
       el.addEventListener("ended", function () {
-        st.playing = false; st.paused = false; st.idx = 0; emit();
+        st.playing = false; st.paused = false; st.idx = 0; st.seekTo = null; emit();
       });
       el.addEventListener("error", function () {
         st.playing = false; st.paused = false;
