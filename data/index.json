@@ -1,0 +1,54 @@
+[
+ {
+  "id": "2026-12-15-students-sell-campus-entry-to-china-s",
+  "date": "2026-12-15",
+  "title": "Students Sell Campus Entry to China's Top Universities",
+  "summary": "Students and staff at top Chinese universities are charging visitors for unofficial campus access due to high demand and strict rules.",
+  "category": "china",
+  "source": "Sixth Tone",
+  "words": {
+   "1": 147,
+   "2": 272,
+   "3": 368
+  }
+ },
+ {
+  "id": "2026-12-15-oracle-resells-microsoft-s-abandoned-gpu-cluster",
+  "date": "2026-12-15",
+  "title": "Oracle Resells Microsoft's Abandoned GPU Cluster at a Premium",
+  "summary": "Oracle says it resold a GPU cluster that Microsoft did not renew, at a 12% higher price, to a new customer.",
+  "category": "tech",
+  "source": "TechCrunch",
+  "words": {
+   "1": 132,
+   "2": 165,
+   "3": 338
+  }
+ },
+ {
+  "id": "2026-12-15-fake-job-offer-traps-thai-couple-in",
+  "date": "2026-12-15",
+  "title": "Fake Job Offer Traps Thai Couple in Cambodia Scam Compound",
+  "summary": "A Thai couple was lured by a fake job ad and forced to work in a Cambodian scam compound, highlighting a global fraud industry.",
+  "category": "world",
+  "source": "NPR World",
+  "words": {
+   "1": 153,
+   "2": 247,
+   "3": 289
+  }
+ },
+ {
+  "id": "2026-12-15-araujo-has-doubts-about-permanent-liverpool-move",
+  "date": "2026-12-15",
+  "title": "Araujo Has Doubts About Permanent Liverpool Move",
+  "summary": "Ronald Araujo is unsure about joining Liverpool permanently, while Barcelona may lower his €55m price and other clubs show interest.",
+  "category": "football",
+  "source": "Football365",
+  "words": {
+   "1": 131,
+   "2": 200,
+   "3": 269
+  }
+ }
+]
