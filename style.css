@@ -1,15 +1,18 @@
 :root {
-  --bg: #fbfaf7;
-  --surface: #ffffff;
-  --muted: #f1efea;
-  --text: #1c1b19;
-  --text-2: #6b6860;
-  --text-3: #9a968c;
-  --border: #e4e1da;
-  --accent: #2f6f5e;
-  --accent-soft: #e6f0ec;
+  /* Spotify 浅色：白底 + 分层灰 + 品牌绿 */
+  --bg: #ffffff;
+  --surface: #f6f6f6;
+  --muted: #efefef;
+  --text: #121212;
+  --text-2: #5a5a5a;
+  --text-3: #7a7a7a;
+  --border: rgba(0, 0, 0, 0.1);
+  --accent: #1db954;        /* 色块用：按钮底、进度条、下划线 */
+  --accent-text: #0e5c2e;   /* 文字用：原绿在白底只有 2.6:1，小字发虚 */
+  --accent-soft: #d9f5e3;
+  --on-accent: #000000;     /* 绿底上的字：Spotify 用黑字 */
   --warn: #b4532f;
-  --ok: #2f6f5e;
+  --ok: #1aa34a;
   --wrong-bg: #fbeae4;
   --radius: 10px;
   --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
@@ -18,33 +21,38 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #16171a;
-    --surface: #1e2024;
-    --muted: #26282d;
-    --text: #e8e6e1;
-    --text-2: #a9a69e;
-    --text-3: #7c7972;
-    --border: #32353b;
-    --accent: #6fb89f;
-    --accent-soft: #23332e;
+    /* Spotify 深色：近黑 + 分层灰 + 亮绿 */
+    --bg: #121212;
+    --surface: #1f1f1f;
+    --muted: #282828;
+    --text: #ffffff;
+    --text-2: #b3b3b3;
+    --text-3: #8f8f8f;
+    --border: rgba(255, 255, 255, 0.1);
+    --accent: #1ed760;
+    --accent-text: #1ed760;
+    --accent-soft: #0a4020;
+    --on-accent: #000000;
     --warn: #e08b6a;
-    --ok: #6fb89f;
+    --ok: #1ed760;
     --wrong-bg: #3a2620;
   }
 }
 
 :root[data-theme="dark"] {
-  --bg: #16171a;
-  --surface: #1e2024;
-  --muted: #26282d;
-  --text: #e8e6e1;
-  --text-2: #a9a69e;
-  --text-3: #7c7972;
-  --border: #32353b;
-  --accent: #6fb89f;
-  --accent-soft: #23332e;
+  --bg: #121212;
+  --surface: #1f1f1f;
+  --muted: #282828;
+  --text: #ffffff;
+  --text-2: #b3b3b3;
+  --text-3: #8f8f8f;
+  --border: rgba(255, 255, 255, 0.1);
+  --accent: #1ed760;
+  --accent-text: #1ed760;
+  --accent-soft: #0a4020;
+  --on-accent: #000000;
   --warn: #e08b6a;
-  --ok: #6fb89f;
+  --ok: #1ed760;
   --wrong-bg: #3a2620;
 }
 
@@ -78,7 +86,7 @@ header.site .theme-btn {
   font: inherit; font-size: 12px; padding: 4px 10px; border-radius: 999px;
   border: 1px solid var(--border); background: transparent; color: var(--text-2); cursor: pointer;
 }
-header.site .theme-btn:hover { border-color: var(--accent); color: var(--accent); }
+header.site .theme-btn:hover { border-color: var(--accent); color: var(--accent-text); }
 header.site .theme-btn svg { width: 13px; height: 13px; flex: none; }
 
 nav.tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
@@ -86,7 +94,7 @@ nav.tabs button {
   font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 999px;
   border: 1px solid var(--border); background: transparent; color: var(--text-2); cursor: pointer;
 }
-nav.tabs button.on { background: var(--accent-soft); color: var(--accent); border-color: transparent; font-weight: 600; }
+nav.tabs button.on { background: var(--accent-soft); color: var(--accent-text); border-color: transparent; font-weight: 600; }
 
 .day { margin: 26px 0 10px; font-size: 13px; color: var(--text-3); letter-spacing: .02em; }
 
@@ -99,18 +107,18 @@ nav.tabs button.on { background: var(--accent-soft); color: var(--accent); borde
 .card p { margin: 0 0 10px; font-size: 14px; color: var(--text-2); line-height: 1.6; }
 .card .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 12px; color: var(--text-3); }
 .tag { padding: 2px 8px; border-radius: 999px; background: var(--muted); color: var(--text-2); }
-.tag.read { background: var(--accent-soft); color: var(--accent); }
+.tag.read { background: var(--accent-soft); color: var(--accent-text); }
 
 .article-head h1 { font-size: 24px; line-height: 1.35; margin: 4px 0 10px; font-weight: 650; }
 .article-head .sub { font-size: 13px; color: var(--text-2); display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-.article-head .sub a { color: var(--accent); }
+.article-head .sub a { color: var(--accent-text); }
 
 .levels { display: flex; gap: 8px; margin: 20px 0 6px; }
 .levels button {
   flex: 1; font: inherit; font-size: 14px; padding: 9px 0; border-radius: var(--radius);
   border: 1px solid var(--border); background: transparent; color: var(--text-2); cursor: pointer;
 }
-.levels button.on { background: var(--accent); color: #fff; border-color: transparent; font-weight: 600; }
+.levels button.on { background: var(--accent); color: var(--on-accent); border-color: transparent; font-weight: 600; }
 .level-note { font-size: 12px; color: var(--text-3); margin-bottom: 18px; }
 
 /* ---------- 全文朗读条 ---------- */
@@ -121,7 +129,7 @@ nav.tabs button.on { background: var(--accent-soft); color: var(--accent); borde
 }
 .reader .play {
   width: 32px; height: 32px; flex: none; border-radius: 50%; border: 0; cursor: pointer;
-  background: var(--accent); color: #fff;
+  background: var(--accent); color: var(--on-accent);
   display: inline-flex; align-items: center; justify-content: center;
 }
 .reader .play svg { width: 13px; height: 13px; }
@@ -137,7 +145,7 @@ nav.tabs button.on { background: var(--accent-soft); color: var(--accent); borde
   border: 1px solid var(--border); background: transparent; color: var(--text-2); cursor: pointer;
   font-variant-numeric: tabular-nums;
 }
-.reader .rate:hover { border-color: var(--accent); color: var(--accent); }
+.reader .rate:hover { border-color: var(--accent); color: var(--accent-text); }
 .reader .off { font-size: 12px; color: var(--text-3); }
 .rd-note { display: none; font-size: 12px; color: var(--warn); margin: -12px 0 18px; }
 
@@ -151,15 +159,13 @@ nav.tabs button.on { background: var(--accent-soft); color: var(--accent); borde
   border: 1px solid var(--border); background: transparent; color: var(--text-2);
   display: inline-flex; align-items: center; justify-content: center; padding: 0;
 }
-.spk:hover { border-color: var(--accent); color: var(--accent); }
-.spk.on { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.spk:hover { border-color: var(--accent); color: var(--accent-text); }
+.spk.on { background: var(--accent-soft); color: var(--accent-text); border-color: transparent; }
 .spk svg { width: 13px; height: 13px; }
-.vocab .v .top .spk { margin-left: auto; }
+/* 喇叭紧跟音标，不再推到行尾 */
 .vocab .v .top { align-items: center; }
 .wb-item .top { align-items: center; }
-.wb-item .top .spk { margin-left: auto; }
 .pop .top { align-items: center; }
-.pop .top .spk { margin-left: auto; margin-right: 28px; }
 
 .body { font-family: var(--serif); font-size: 18px; line-height: 1.75; }
 .body p { margin: 0 0 18px; }
@@ -178,7 +184,7 @@ nav.tabs button.on { background: var(--accent-soft); color: var(--accent); borde
   font: inherit; font-size: 13px; padding: 7px 14px; border-radius: var(--radius);
   border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer;
 }
-.tools button.on { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.tools button.on { background: var(--accent-soft); color: var(--accent-text); border-color: transparent; }
 
 .section { margin-top: 30px; padding-top: 20px; border-top: 1px solid var(--border); }
 .section h3 { font-size: 15px; font-weight: 600; margin: 0 0 12px; }
@@ -197,7 +203,7 @@ nav.tabs button.on { background: var(--accent-soft); color: var(--accent); borde
 .quiz .q .qt { font-size: 15px; font-weight: 600; margin: 0 0 10px; }
 .quiz .opt { display: block; width: 100%; text-align: left; font: inherit; font-size: 14px; padding: 9px 12px; margin-bottom: 6px; border-radius: 8px; border: 1px solid var(--border); background: transparent; color: var(--text); cursor: pointer; }
 .quiz .opt:hover { border-color: var(--accent); }
-.quiz .opt.right { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.quiz .opt.right { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-text); }
 .quiz .opt.wrong { background: var(--wrong-bg); border-color: var(--warn); color: var(--warn); }
 .quiz .exp { font-size: 13px; color: var(--text-2); margin-top: 8px; }
 .quiz .score { font-size: 13px; color: var(--text-2); margin-top: 6px; }
@@ -214,7 +220,7 @@ nav.tabs button.on { background: var(--accent-soft); color: var(--accent); borde
 .pop .zh { border: 0; padding: 0; margin: 6px 0 10px; font-size: 14px; }
 .pop .acts { display: flex; gap: 8px; }
 .pop .acts button { font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border); background: transparent; color: var(--text); cursor: pointer; }
-.pop .acts .primary { background: var(--accent); color: #fff; border-color: transparent; }
+.pop .acts .primary { background: var(--accent); color: var(--on-accent); border-color: transparent; }
 .pop .x { position: absolute; top: 10px; right: 12px; font-size: 18px; color: var(--text-3); cursor: pointer; background: none; border: 0; }
 
 .empty { color: var(--text-3); font-size: 14px; padding: 30px 0; text-align: center; }
