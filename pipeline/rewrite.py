@@ -64,6 +64,7 @@ Produce JSON with this exact schema:
 
 {{
   "title": "English headline, neutral, max 12 words",
+  "title_zh": "自然简洁的中文标题翻译，不加引号",
   "summary": "One-sentence English summary, max 22 words, Level 2 difficulty",
   "levels": {{
     "1": {{"body": "...", "zh": "..."}},
@@ -135,6 +136,8 @@ def validate(data, tg):
     errs = []
     if not data.get("title"):
         errs.append("缺少 title")
+    if not data.get("title_zh"):
+        errs.append("缺少 title_zh（标题中文翻译）")
     words = {}
     for lv in ("1", "2", "3"):
         node = (data.get("levels") or {}).get(lv) or {}

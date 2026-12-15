@@ -142,7 +142,7 @@ nav.tabs button.on { background: var(--accent-soft); color: var(--accent); borde
 .rd-note { display: none; font-size: 12px; color: var(--warn); margin: -12px 0 18px; }
 
 /* 朗读时高亮当前句 */
-.body .s { border-radius: 3px; transition: background-color .15s; }
+.body .s { border-radius: 3px; transition: background-color .15s; cursor: pointer; }
 .body .s.speaking { background: var(--accent-soft); }
 
 /* ---------- 单词发音按钮 ---------- */
@@ -163,9 +163,13 @@ nav.tabs button.on { background: var(--accent-soft); color: var(--accent); borde
 
 .body { font-family: var(--serif); font-size: 18px; line-height: 1.75; }
 .body p { margin: 0 0 18px; }
-.body .w { cursor: pointer; border-radius: 3px; }
-.body .w:hover { background: var(--accent-soft); }
-.body .w.saved { border-bottom: 2px solid var(--accent); }
+/* 所有位置的单词都可点：正文、标题、Quiz、重点词例句 */
+.w { cursor: pointer; border-radius: 3px; }
+.w:hover { background: var(--accent-soft); }
+.w.saved { border-bottom: 2px solid var(--accent); }
+.article-head h1 .w:hover { background: var(--accent-soft); }
+.title-zh { font-size: 15px; color: var(--text-2); margin: 6px 0 10px; line-height: 1.5; }
+.card .tzh { font-size: 14px; color: var(--text-2); margin: 2px 0 6px; }
 .zh { font-family: var(--sans); font-size: 15px; color: var(--text-2); line-height: 1.8; margin: -6px 0 18px; padding-left: 12px; border-left: 2px solid var(--border); }
 .zh.hidden { display: none; }
 

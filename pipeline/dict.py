@@ -20,18 +20,8 @@ WORD_RE = re.compile(r"[A-Za-z][A-Za-z'’-]*")
 UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
 DICTS = "%7B%22count%22%3A99%2C%22dicts%22%3A%5B%5B%22ec%22%2C%5B%5D%5D%5D%7D"
 
-# 基础功能词不查也不显示，点它们没有学习价值
-STOPWORDS = set("""
-a an the and or but if then than that this these those there here
-i you he she it we they me him her us them my your his its our their
-is am are was were be been being do does did doing done have has had having
-will would shall should can could may might must
-of in on at to from by for with about as into like through after over between
-under above below up down out off again further once
-not no nor so too very just only also still yet
-what which who whom whose when where why how all any both each few more most
-other some such own same
-""".split())
+# 不再过滤功能词：a / the / have 这类词也要能点开看释义、听发音
+STOPWORDS = set()
 
 
 def _get(url, timeout=12):
@@ -108,6 +98,23 @@ def query(word):
     return ["/%s/" % ipa if ipa else "", zh]
 
 
+def variants(w):
+    """原词查不到时的备选：去所有格、拆连字符、去常见词尾。"""
+    out = []
+    base = re.sub(r"(?:'s|’s)$", "", w)
+    if base and base != w:
+        out.append(base)
+    for part in re.split(r"[-’']", w):
+        if len(part) >= 2 and part != w and part not in out:
+            out.append(part)
+    for suf in ("ing", "ed", "es", "s", "ly"):
+        if w.endswith(suf) and len(w) - len(suf) >= 3:
+            b = w[: -len(suf)]
+            if b not in out:
+                out.append(b)
+    return out
+
+
 class Dict:
     def __init__(self, workers=8, max_new=800):
         self.cache = {}
@@ -136,7 +143,7 @@ class Dict:
         for t in texts:
             for m in WORD_RE.findall(t):
                 w = m.strip("'’-").lower()
-                if len(w) >= 2 and w not in STOPWORDS:
+                if w and w not in STOPWORDS:
                     words.add(w)
         todo = [w for w in words if w not in self.cache]
         if len(todo) > self.max_new:
@@ -165,6 +172,14 @@ class Dict:
             except Exception:
                 pass
             time.sleep(0.4 * (attempt + 1))
+        # 原词查不到，退一步试词根 / 连字符各部分
+        for v in variants(w):
+            try:
+                r = query(v)
+                if r:
+                    return r
+            except Exception:
+                pass
         return None
 
 

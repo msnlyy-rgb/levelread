@@ -200,7 +200,121 @@
       },
       progress: function () {
         var total = st.list.length || 1;
-        return { idx: st.idx, total: st.list.length, ratio: st.idx / total };
+        var words = function (arr) {
+          return arr.reduce(function (n, s) { return n + s.split(/\s+/).length; }, 0);
+        };
+        var dur = (words(st.list) / 150) * 60 / st.rate;
+        var cur = (words(st.list.slice(0, st.idx)) / 150) * 60 / st.rate;
+        return { idx: st.idx, total: st.list.length, ratio: st.idx / total, cur: cur, dur: dur };
+      }
+    };
+  })();
+
+  /* ---------- 预生成音频（edge-tts 神经语音 + 句子时间表） ---------- */
+  var Clip = (function () {
+    var el = null;
+    var st = { list: [], cues: [], idx: 0, playing: false, paused: false, rate: 1, onChange: null, note: "", src: "", onFail: null, seekTo: null };
+
+    function emit() { if (st.onChange) st.onChange(); }
+
+    function syncIdx() {
+      if (!el || !st.cues.length) return;
+      var t = el.currentTime;
+      /* 刚跳转、音频还没跟上时，先保持目标句高亮 */
+      if (st.seekTo !== null) {
+        if (Math.abs(t - st.seekTo) < 0.6) st.seekTo = null;
+        else return;
+      }
+      var i = st.idx;
+      for (var k = 0; k < st.cues.length; k++) {
+        var c = st.cues[k];
+        if (!c) continue;
+        if (t >= c[0] && t < c[1]) { i = k; break; }
+        if (t >= c[1]) i = k;
+      }
+      if (i !== st.idx) st.idx = i;
+    }
+
+    function load(src, cues, list) {
+      if (el) { try { el.pause(); } catch (e) {} }
+      st.src = src; st.cues = cues || []; st.list = list || [];
+      st.idx = 0; st.playing = false; st.paused = false; st.note = ""; st.seekTo = null;
+      el = new Audio();
+      el.preload = "auto";
+      el.playbackRate = st.rate;
+      el.addEventListener("timeupdate", function () { syncIdx(); emit(); });
+      el.addEventListener("ended", function () {
+        st.playing = false; st.paused = false; st.idx = 0; emit();
+      });
+      el.addEventListener("error", function () {
+        st.playing = false; st.paused = false;
+        if (st.onFail) st.onFail();
+      });
+      el.src = src;
+    }
+
+    return {
+      supported: true,
+      state: st,
+      load: load,
+      setList: function (arr) { st.list = arr || []; },
+      setRate: function (r) {
+        st.rate = r;
+        if (el) el.playbackRate = r;
+        emit();
+      },
+      play: function () {
+        if (!el) return;
+        if (st.playing && st.paused) {
+          st.paused = false; st.note = "";
+          var p0 = el.play();
+          if (p0 && p0.catch) p0.catch(function () {});
+          emit();
+          return;
+        }
+        if (st.playing) return;
+        st.playing = true; st.paused = false; st.note = "";
+        el.playbackRate = st.rate;
+        var p = el.play();
+        if (p && p.catch) {
+          p.catch(function () {
+            st.playing = false; st.paused = false;
+            st.note = "浏览器拦截了播放，请再点一次";
+            emit();
+          });
+        }
+        emit();
+      },
+      pause: function () {
+        if (!el || !st.playing || st.paused) return;
+        st.paused = true;
+        try { el.pause(); } catch (e) {}
+        emit();
+      },
+      toggle: function () { if (st.playing && !st.paused) this.pause(); else this.play(); },
+      stop: function () {
+        st.playing = false; st.paused = false; st.idx = 0; st.note = "";
+        if (el) { try { el.pause(); el.currentTime = 0; } catch (e) {} }
+        emit();
+      },
+      seek: function (i) {
+        i = Math.max(0, Math.min(st.list.length - 1, i));
+        st.idx = i; st.note = "";
+        var c = st.cues[i];
+        if (el && c) {
+          st.seekTo = c[0];
+          try { el.currentTime = c[0]; } catch (e) {}
+        }
+        if (el && st.playing && !st.paused) {
+          var p = el.play();
+          if (p && p.catch) p.catch(function () {});
+        }
+        emit();
+      },
+      progress: function () {
+        var dur = el && el.duration && isFinite(el.duration) ? el.duration : 0;
+        var cur = el ? el.currentTime : 0;
+        return { idx: st.idx, total: st.list.length, ratio: dur ? cur / dur : 0, cur: cur, dur: dur };
       }
     };
   })();
@@ -394,6 +508,7 @@
             var w = (a.words && a.words[a.level || "2"]) || 0;
             html += '<a class="card" href="article.html?id=' + encodeURIComponent(a.id) + '">' +
               "<h2>" + esc(a.title) + "</h2>" +
+              (a.title_zh ? '<div class="tzh">' + esc(a.title_zh) + "</div>" : "") +
               "<p>" + esc(a.summary || "") + "</p>" +
               '<div class="row"><span class="tag">' + (CN[a.category] || a.category) + "</span>" +
               '<span class="tag">' + esc(a.source || "") + "</span>" +
@@ -429,8 +544,7 @@
       var sentences = [];
       var rate = get(LS.rate, 1);
       var RATES = [0.8, 1, 1.2, 1.5];
-      Speech.state.rate = rate;
-      Speech.state.onChange = syncReader;
+      var player = Speech;
       var vocabMap = {};
       (art.vocab || []).forEach(function (v) { vocabMap[v.word.toLowerCase()] = v; });
 
@@ -443,13 +557,37 @@
         return null;
       }
 
+      /* 所有单词都可点：查不到释义也要能听发音、能进生词本 */
       function linkify(text) {
         return esc(text).replace(/[A-Za-z][A-Za-z'’-]*/g, function (m) {
           var key = m.toLowerCase();
-          if (!lookup(m)) return m;
           var saved = WB.has(key) ? " saved" : "";
           return '<span class="w' + saved + '" data-w="' + key + '">' + m + "</span>";
         });
+      }
+
+      /* 有预生成音频就用音频，否则退回浏览器朗读 */
+      function setupPlayer() {
+        var a = (art.audio || {})[level];
+        if (a && a.file) {
+          player = Clip;
+          Clip.state.rate = rate;
+          Clip.state.onChange = syncReader;
+          Clip.state.onFail = function () {
+            player = Speech;
+            Speech.state.rate = rate;
+            Speech.state.onChange = syncReader;
+            Speech.setList(sentences);
+            Speech.state.note = "音频加载失败，已改用浏览器朗读";
+            syncReader();
+          };
+          Clip.load(a.file, a.cues, sentences);
+        } else {
+          player = Speech;
+          Speech.state.rate = rate;
+          Speech.state.onChange = syncReader;
+          Speech.setList(sentences);
+        }
       }
 
       function renderBody() {
@@ -469,12 +607,11 @@
           html += "</p>";
           if (zhs[i]) html += '<div class="zh' + (showZh ? "" : " hidden") + '">' + esc(zhs[i]) + "</div>";
         });
-        Speech.setList(sentences);
         return html + "</div>";
       }
 
       function renderReader() {
-        if (!Speech.supported) {
+        if (!player.supported) {
           return '<div class="reader"><span class="off">当前浏览器不支持朗读</span></div>';
         }
         return '<div class="reader">' +
@@ -490,18 +627,15 @@
       function syncReader() {
         var play = document.getElementById("rdPlay");
         if (!play) return;
-        var st = Speech.state;
+        var st = player.state;
         var active = st.playing && !st.paused;
         play.innerHTML = active ? ICON.pause : ICON.play;
         play.setAttribute("aria-label", active ? "暂停" : "播放全文");
-        var totalWords = sentences.reduce(function (n, s) { return n + s.split(/\s+/).length; }, 0) || 1;
-        var doneWords = sentences.slice(0, st.idx).reduce(function (n, s) { return n + s.split(/\s+/).length; }, 0);
-        var totalSec = (totalWords / 150) * 60 / st.rate;
-        var doneSec = (doneWords / 150) * 60 / st.rate;
+        var pr = player.progress();
         var fill = document.getElementById("rdFill");
-        if (fill) fill.style.width = (sentences.length ? (st.idx / sentences.length) * 100 : 0) + "%";
+        if (fill) fill.style.width = (Math.max(0, Math.min(1, pr.ratio)) * 100).toFixed(1) + "%";
         var pos = document.getElementById("rdPos");
-        if (pos) pos.textContent = fmtTime(doneSec) + " / " + fmtTime(totalSec);
+        if (pos) pos.textContent = fmtTime(pr.cur) + " / " + fmtTime(pr.dur);
         var note = document.getElementById("rdNote");
         if (note) {
           note.textContent = st.note || "";
@@ -522,7 +656,7 @@
             '<span class="pos">' + esc(v.pos || "") + '</span><span class="ipa">' + esc(v.ipa || "") + "</span>" +
             spkBtn(v.word) + "</div>" +
             '<div class="zh">' + esc(v.zh) + "</div>" +
-            '<div class="sent">' + esc(v.sentence || "") + "</div>" +
+            '<div class="sent">' + linkify(v.sentence || "") + "</div>" +
             '<button class="btn" data-add="' + esc(v.word) + '">' + (saved ? "已在生词本" : "加入生词本") + "</button></div>";
         });
         return html + "</div></div>";
@@ -535,14 +669,14 @@
         var right = 0, answered = 0;
         art.quiz.forEach(function (q, i) {
           var pick = saved[i];
-          html += '<div class="q"><div class="qt">' + (i + 1) + ". " + esc(q.q) + "</div>";
+          html += '<div class="q"><div class="qt">' + (i + 1) + ". " + linkify(q.q) + "</div>";
           q.options.forEach(function (o, j) {
             var cls = "opt";
             if (pick !== undefined) {
               if (j === q.answer) cls += " right";
               else if (j === pick) cls += " wrong";
             }
-            html += '<button class="' + cls + '" data-q="' + i + '" data-o="' + j + '">' + "ABCD"[j] + ". " + esc(o) + "</button>";
+            html += '<button class="' + cls + '" data-q="' + i + '" data-o="' + j + '">' + "ABCD"[j] + ". " + linkify(o) + "</button>";
           });
           if (pick !== undefined) {
             answered++;
@@ -558,7 +692,8 @@
       function render() {
         var w = art.levels[level].body.split(/\s+/).length;
         var html = head() +
-          '<div class="article-head"><h1>' + esc(art.title) + "</h1>" +
+          '<div class="article-head"><h1>' + linkify(art.title) + "</h1>" +
+          (art.title_zh ? '<div class="title-zh">' + esc(art.title_zh) + "</div>" : "") +
           '<div class="sub"><span>' + (CN[art.category] || "") + "</span>" +
           "<span>" + esc(art.date || "") + "</span>" +
           "<span>" + w + " 词 · 约 " + minutes(w) + " 分钟</span>" +
@@ -579,15 +714,16 @@
           renderVocab() + renderQuiz() + foot();
         app.innerHTML = html;
         bindHead();
+        setupPlayer();
 
         Array.prototype.forEach.call(app.querySelectorAll(".levels button"), function (b) {
           b.onclick = function () {
-            var wasPlaying = Speech.state.playing && !Speech.state.paused;
-            Speech.stop();
+            var wasPlaying = player.state.playing && !player.state.paused;
+            player.stop();
             level = b.getAttribute("data-lv");
             set(LS.level, level);
             render();
-            if (wasPlaying) Speech.play();
+            if (wasPlaying) player.play();
           };
         });
         document.getElementById("zhBtn").onclick = function () {
@@ -598,14 +734,14 @@
         };
 
         var rdPlay = document.getElementById("rdPlay");
-        if (rdPlay) rdPlay.onclick = function () { Speech.toggle(); };
+        if (rdPlay) rdPlay.onclick = function () { player.toggle(); };
         var rdRate = document.getElementById("rdRate");
         if (rdRate) {
           rdRate.onclick = function () {
             rate = RATES[(RATES.indexOf(rate) + 1) % RATES.length];
             set(LS.rate, rate);
             rdRate.textContent = rate.toFixed(1) + "×";
-            Speech.setRate(rate);
+            player.setRate(rate);
           };
         }
         var rdBar = document.getElementById("rdBar");
@@ -613,7 +749,7 @@
           rdBar.onclick = function (e) {
             var r = rdBar.getBoundingClientRect();
             var ratio = Math.max(0, Math.min(1, (e.clientX - r.left) / (r.width || 1)));
-            Speech.seek(Math.floor(ratio * sentences.length));
+            player.seek(Math.floor(ratio * sentences.length));
           };
         }
 
@@ -639,12 +775,20 @@
             render();
           };
         });
-        Array.prototype.forEach.call(app.querySelectorAll(".body .w"), function (s) {
+        /* 正文句子：点句子跳到那一句朗读 */
+        Array.prototype.forEach.call(app.querySelectorAll(".body .s"), function (s) {
+          s.onclick = function () {
+            player.seek(parseInt(s.getAttribute("data-si"), 10));
+            if (!player.state.playing) player.play();
+          };
+        });
+        /* 所有单词都可点：正文、标题、Quiz、重点词例句 */
+        Array.prototype.forEach.call(app.querySelectorAll(".w"), function (s) {
           s.onclick = function (e) {
             e.stopPropagation();
-            if (Speech.state.playing && !Speech.state.paused) Speech.pause();
-            var info = lookup(s.textContent);
-            if (info) popup(info, id, render);
+            if (player.state.playing && !player.state.paused) player.pause();
+            var info = lookup(s.textContent) || { word: s.textContent, ipa: "", zh: "" };
+            popup(info, id, render);
           };
         });
 
@@ -788,6 +932,7 @@
   /* 离开页面时停掉朗读和词音 */
   window.addEventListener("pagehide", function () {
     Speech.stop();
+    Clip.stop();
     WordAudio.stop();
   });
 })();
