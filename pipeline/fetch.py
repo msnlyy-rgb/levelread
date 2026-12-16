@@ -23,12 +23,11 @@ except ImportError:
 UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
 TIMEOUT = 25
 
-# category: world(国际) / tech(科技) / psych(心理学) / edu(教育) / life(生活)
+# category: tech(科技) / psych(心理学) / edu(教育) / life(生活)
 # life 类用 sub 细分：health(健康) / sport(运动) / abroad(海外生活)
 # 全部为国外站点；min_words 可按源放宽正文下限
+# 国际类（NPR World / NPR News）已取消：政治敏感过滤后基本没干净稿
 SOURCES = [
-    {"name": "NPR World", "category": "world", "url": "https://feeds.npr.org/1004/rss.xml"},
-    {"name": "NPR News", "category": "world", "url": "https://feeds.npr.org/1006/rss.xml"},
     {"name": "TechCrunch", "category": "tech", "url": "https://techcrunch.com/feed/"},
     {"name": "The Verge", "category": "tech", "url": "https://www.theverge.com/rss/index.xml"},
     {"name": "NPR Health", "category": "life", "sub": "health", "url": "https://feeds.npr.org/1128/rss.xml"},
@@ -90,6 +89,41 @@ GOSSIP = re.compile(
 )
 
 
+# 政治敏感 / 战争军事：一律不要（端端 2026-12-16 定的规矩）。
+# 标题和正文都要查——实测只看标题拦不住，NPR 的稿子标题干净但正文常提 war / president / Congress。
+# 用词边界匹配，避免 "warm" 命中 "war"、"toward" 之类误伤。
+SENSITIVE = re.compile(
+    r"\b("
+    # 战争 / 军事 / 恐怖
+    r"wars?|warfare|wartime|conflict|invasion|ceasefire|truce|troops?|soldiers?|military|"
+    r"missiles?|drone strikes?|airstrikes?|air strikes?|shelling|bomb(?:s|ing|ed)?|explosions?|"
+    r"terror(?:ist|ism|ists)?|hostages?|prisoners?|pow|casualt(?:y|ies)|frontline|rebels?|"
+    r"insurgenc(?:y|ies)|guerrilla|siege|occupation|nuclear weapons?|warheads?|army|navy|"
+    r"air force|defen[cs]e ministry|nato|sanctions?|arms deal|weapons?|"
+    # 政治 / 政权 / 选举
+    r"politics?|political|politicians?|elections?|voting|vote|ballot|campaigns?|referendum|"
+    r"impeach\w*|presidents?|prime minister|parliament|congress|senate|senators?|legislators?|"
+    r"lawmakers?|cabinet|ministers?|regimes?|coups?|riots?|uprisings?|protests?|demonstrations?|"
+    r"crackdown|authoritarian|dictatorship|far-right|far-left|conservatives?|liberals?|"
+    r"democrats?|republicans?|"
+    # 敏感国家 / 地区 / 人物
+    r"trump|biden|putin|zelensk\w*|netanyahu|xi jinping|"
+    r"israel\w*|gaza|palestin\w*|ukrain\w*|russia\w*|iran\w*|north korea|taiwan|hong kong|"
+    r"xinjiang|tibet|syria\w*|yemen|sudan|myanmar|venezuela|"
+    # 人权 / 审查 / 争议议题
+    r"human rights|censorship|propaganda|corruption|bribery|indict\w*|scandals?|"
+    r"immigration|migrants?|refugees?|asylum|border crisis|gun control|abortion|lgbt\w*"
+    r")\b",
+    re.I,
+)
+
+
+def sensitive_hit(text):
+    """命中返回命中的词，否则 None。标题和正文共用。"""
+    m = SENSITIVE.search(text or "")
+    return m.group(0) if m else None
+
+
 def skip_title(item):
     t = item["title"].lower()
     if any(k in t for k in SKIP_TITLE_ALL):
@@ -99,6 +133,8 @@ def skip_title(item):
     if item["category"] == "life" and PROMO.search(item["title"]):
         return True
     if item["category"] == "football" and GOSSIP.search(item["title"]):
+        return True
+    if sensitive_hit(item["title"]):
         return True
     return False
 
@@ -275,14 +311,23 @@ def collect(with_body=False, per_source=6, max_age_hours=48):
     return fresh
 
 
-# ---------- 每日选文：7 天固定轮换表（周一=0），主类没新稿就用国际补位 ----------
-# 题材顺序按端端 2026-12-16 定：健康 → 科技 → 运动 → 海外生活 → 国际 → 心理学 → 教育
-# （原「两性」因找不到质量合格的源暂不上；足球 / 中国 / 美食 / 生活技巧 已下线）
-WEEK_PLAN = {0: "health", 1: "tech", 2: "sport", 3: "abroad", 4: "world", 5: "psych", 6: "edu"}
-FALLBACK = ["world"]
-# sub 走 life 大类；psych / edu / tech / world 是平级类目（不在 SUB_CN 里，_match 会按 category 比）
+# ---------- 每日选文：6 个题材按星期轮换，主类没干净稿就按 CYCLE 顺序顺延 ----------
+# 端端 2026-12-16 定：健康 / 科技 / 运动 / 海外生活 / 心理学 / 教育。
+# 国际类已取消——政治敏感过滤加上后，NPR World / News 11 篇里只剩 1 篇干净，等于没稿。
+# 6 个题材 7 天：周一到周六固定，周日按 ISO 周数轮换补位（保证每天都有文章）。
+CYCLE = ["health", "tech", "sport", "abroad", "psych", "edu"]
+WEEK_PLAN = {0: "health", 1: "tech", 2: "sport", 3: "abroad", 4: "psych", 5: "edu"}
+FALLBACK = CYCLE  # 主类没稿时按此顺序顺延（实际使用时会去掉当天主类）
+# sub 走 life 大类；psych / edu / tech 是平级类目（不在 SUB_CN 里，_match 会按 category 比）
 SUB_CN = {"tips": "生活技巧", "health": "健康", "food": "美食", "sport": "运动", "abroad": "海外生活"}
 CAT_CN = {"world": "国际", "tech": "科技", "psych": "心理学", "edu": "教育"}
+
+
+def plan_key(day):
+    """当天该发哪个题材。周日按 ISO 周数在 CYCLE 里轮换补位。"""
+    if day.weekday() == 6:
+        return CYCLE[day.isocalendar()[1] % len(CYCLE)]
+    return WEEK_PLAN[day.weekday()]
 
 
 def _match(c, key):
@@ -295,7 +340,7 @@ def pick_for_date(cands, day=None, exclude_links=(), force=None):
     force 可指定类目（试产用）；exclude_links 用来跳过已经发过的文章。
     """
     day = day or date.today()
-    key = force or WEEK_PLAN[day.weekday()]
+    key = force or plan_key(day)
     order = [key] + [k for k in FALLBACK if k != key]
     for k in order:
         for c in cands:
@@ -311,9 +356,10 @@ def pick_from(fresh, day=None, force=None, exclude_links=()):
     """从已抓好的候选里按轮换表选 1 篇，正文按需抓——拿到第一篇合格的就停。
 
     批量出稿（一次跑 7 天）时先调一次 candidates()，再对每一天调本函数，避免反复抓 RSS。
+    正文也要过一遍敏感词：标题干净但正文涉政/涉战的稿子直接丢弃，接着试下一篇。
     """
     day = day or date.today()
-    key = force or WEEK_PLAN[day.weekday()]
+    key = force or plan_key(day)
     order = [key] + [k for k in FALLBACK if k != key]
     for k in order:
         for c in fresh:
@@ -322,6 +368,10 @@ def pick_from(fresh, day=None, force=None, exclude_links=()):
             body, n = extract_body(c["link"])
             if n < c.get("min_words", MIN_BODY_WORDS):
                 print("    [丢弃] 正文过短(%d词): %s" % (n, c["title"][:50]), file=sys.stderr)
+                continue
+            hit = sensitive_hit(body)
+            if hit:
+                print("    [丢弃] 正文涉敏感词(%s): %s" % (hit, c["title"][:50]), file=sys.stderr)
                 continue
             c["body"], c["words"] = body, n
             return c, k

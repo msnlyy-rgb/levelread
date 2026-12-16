@@ -32,6 +32,7 @@ def arg(name):
 def main():
     start = date.fromisoformat(arg("--start")) if arg("--start") else date.today()
     days = int(arg("--days") or 7)
+    force = arg("--cat")   # 可选：所有日期都强制用这个题材（补跑某一类时用）
     dry = "--dry-run" in sys.argv
 
     fresh = fetch.candidates(per_source=12, max_age_hours=168)
@@ -45,7 +46,7 @@ def main():
 
     for i in range(days):
         day = start + timedelta(days=i)
-        c, key = fetch.pick_from(fresh, day, None, used)
+        c, key = fetch.pick_from(fresh, day, force, used)
         if not c:
             print("\n!! %s 没有可选文章，跳过" % day, file=sys.stderr)
             continue
