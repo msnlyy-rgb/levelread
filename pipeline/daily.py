@@ -6,8 +6,8 @@
     ../.venv/bin/python daily.py --date 2026-12-20
     ../.venv/bin/python daily.py --dry-run        # 只选文并打印，不改写、不落盘
 
-轮换表（周一=0）：生活技巧 / 健康 / 科技 / 美食 / 运动 / 足球 / 海外生活，
-当天主类没有 48 小时内的新稿，就用国际或中国补位。
+轮换表（周一=0）：健康 / 科技 / 运动 / 海外生活 / 心理学 / 教育，周日按 ISO 周数轮换补位；
+主类没有干净稿就按 CYCLE 顺序顺延。政治敏感与战争类内容在选文阶段就已过滤掉。
 触发方式（launchd / GitHub Actions）另行决定，本脚本只负责出稿。
 """
 import json
@@ -61,7 +61,9 @@ def main():
     for n in ("1", "2", "3"):
         print("  L%s %d 词" % (n, len(art["levels"][n]["body"].split())), file=sys.stderr)
     print("  生词 %d | Quiz %d | 词典 %d 词" % (len(art["vocab"]), len(art["quiz"]), len(art["dict"])), file=sys.stderr)
-    print("  尝试 %d 次 | 遗留问题：%s" % (res["attempts"], "；".join(res["errors"]) or "无"), file=sys.stderr)
+    print("  尝试 %d 次 | 遗留问题：%s | 警告：%s"
+          % (res["attempts"], "；".join(res["errors"]) or "无",
+             "；".join(res.get("warnings") or []) or "无"), file=sys.stderr)
 
     u = res["usage"]
     cost = u.get("prompt_tokens", 0) / 1e6 * 2 + u.get("completion_tokens", 0) / 1e6 * 8

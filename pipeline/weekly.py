@@ -83,8 +83,9 @@ def main():
         print("  L1 %d / L2 %d / L3 %d 词 | 生词 %d | Quiz %d | 词典 %d 词"
               % tuple([len(art["levels"][n]["body"].split()) for n in ("1", "2", "3")]
                       + [len(art["vocab"]), len(art["quiz"]), len(art["dict"])]), file=sys.stderr)
-        print("  尝试 %d 次 | 遗留问题：%s | 估算 ¥%.3f"
-              % (res["attempts"], "；".join(res["errors"]) or "无", cost), file=sys.stderr)
+        print("  尝试 %d 次 | 遗留问题：%s | 警告：%s | 估算 ¥%.3f"
+              % (res["attempts"], "；".join(res["errors"]) or "无",
+                 "；".join(res.get("warnings") or []) or "无", cost), file=sys.stderr)
 
         print("  生成音频 ...", file=sys.stderr)
         try:

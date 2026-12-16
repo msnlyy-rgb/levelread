@@ -1,4 +1,7 @@
-"""调用 DeepSeek 把一篇新闻改写成 3 个难度，并自动校验，不达标自动重试。
+"""调用 DeepSeek 把一篇新闻改写成 3 个难度，并自动校验。
+
+结构性硬问题（缺字段、题数不对、梯度倒挂）自动重试；
+分级梯度/词数/句长不达标只记警告并放行（见 check()）。
 
 用法：
     python3 rewrite.py <article.json>     # article.json 需含 title / body / link
@@ -145,9 +148,16 @@ def sentences(text):
     return [p.strip() for p in parts if p.strip()]
 
 
-def validate(data, tg):
-    """返回问题列表，空列表表示通过。"""
-    errs = []
+def check(data, tg):
+    """返回 (errs, warns)。
+
+    errs  结构性硬问题：缺字段、题数/选项数不对、梯度倒挂（L1 比 L2 还长）。
+          这类会让页面坏掉或让分级失去意义，必须重试。
+    warns 分级梯度没达标：词数超出区间、句子偏长、相邻两级长度太接近。
+          只打印警告、直接放行——端端 2026-12-16 定：读 L3 的人少，
+          为这点差距反复重试不值（每篇能省 1-2 次调用，约省三分之一成本）。
+    """
+    errs, warns = [], []
     if not data.get("title"):
         errs.append("缺少 title")
     if not data.get("title_zh"):
@@ -165,24 +175,27 @@ def validate(data, tg):
         words[lv] = w
         lo, hi = tg[lv]
         if not (lo <= w <= hi):
-            errs.append("Level %s 词数 %d 不在 %d-%d 之间" % (lv, w, lo, hi))
+            warns.append("Level %s 词数 %d 不在 %d-%d 之间" % (lv, w, lo, hi))
         ss = sentences(body)
         if ss:
             longest = max(len(s.split()) for s in ss)
             avg = sum(len(s.split()) for s in ss) / len(ss)
             if longest > SENT_MAX[lv]:
-                errs.append("Level %s 最长句 %d 词，超过上限 %d" % (lv, longest, SENT_MAX[lv]))
+                warns.append("Level %s 最长句 %d 词，超过上限 %d" % (lv, longest, SENT_MAX[lv]))
             if avg > SENT_AVG[lv] + 2:
-                errs.append("Level %s 平均句长 %.1f 词，过长" % (lv, avg))
+                warns.append("Level %s 平均句长 %.1f 词，过长" % (lv, avg))
 
-    # 分级梯度：相邻两级必须有明显长度差，否则分级没有意义
+    # 分级梯度：相邻两级要有明显长度差，否则分级没有意义。
+    # 「太接近」只警告；「倒挂」（低级比高级还长）是硬问题，必须重试。
     if len(words) == 3:
-        if words["2"] > words["3"] * 0.88:
-            errs.append("Level 2 (%d 词) 与 Level 3 (%d 词) 太接近，Level 2 必须明显更短"
-                        % (words["2"], words["3"]))
-        if words["1"] > words["2"] * 0.8:
-            errs.append("Level 1 (%d 词) 与 Level 2 (%d 词) 太接近，Level 1 必须明显更短"
-                        % (words["1"], words["2"]))
+        if words["1"] >= words["2"] or words["2"] >= words["3"]:
+            errs.append("分级倒挂：L1 %d / L2 %d / L3 %d 词，必须逐级变长"
+                        % (words["1"], words["2"], words["3"]))
+        else:
+            if words["2"] > words["3"] * 0.88:
+                warns.append("Level 2 (%d 词) 与 Level 3 (%d 词) 太接近" % (words["2"], words["3"]))
+            if words["1"] > words["2"] * 0.8:
+                warns.append("Level 1 (%d 词) 与 Level 2 (%d 词) 太接近" % (words["1"], words["2"]))
 
     vocab = data.get("vocab") or []
     if not (8 <= len(vocab) <= 10):
@@ -210,37 +223,30 @@ def validate(data, tg):
             errs.append("Quiz 第 %d 题缺少题干翻译 q_zh" % i)
         if not q.get("explain_zh"):
             errs.append("Quiz 第 %d 题缺少解析" % i)
-    return errs
+    return errs, warns
 
 
 def fix_hint(data, tg):
     """把校验问题翻译成「具体要砍/加多少词」的指令。
 
     只说「Level 2 太长」模型往往改不动；给出当前词数、目标区间和要删的词数，压缩才稳定。
+    现在只有硬问题（梯度倒挂等）才会走到这里，所以只针对倒挂给指令。
     """
     words = {}
     for lv in ("1", "2", "3"):
         words[lv] = len((((data.get("levels") or {}).get(lv) or {}).get("body") or "").split())
 
     lines = []
-    for lv in ("1", "2", "3"):
-        w, (lo, hi) = words[lv], tg[lv]
-        if w > hi:
-            lines.append(
-                "Level %s is %d words. It MUST be %d-%d words. Delete about %d words: "
-                "drop whole sentences that carry the least important details. "
-                "Do NOT replace a long sentence with a shorter rewording of the same idea, "
-                "and do NOT move text from Level 3 into Level 2."
-                % (lv, w, lo, hi, w - hi))
-        elif w < lo:
-            lines.append(
-                "Level %s is %d words. It MUST be %d-%d words. Add about %d words of detail "
-                "taken from the source article." % (lv, w, lo, hi, lo - w))
-    if words["2"] and words["3"] and words["2"] > words["3"] * 0.88:
+    if words["1"] >= words["2"]:
         lines.append(
-            "Level 2 (%d words) is too close to Level 3 (%d words). Level 2 must be at most %d words. "
-            "Cut about %d more words from Level 2 only; leave Level 3 as it is."
-            % (words["2"], words["3"], int(words["3"] * 0.88), words["2"] - int(words["3"] * 0.88)))
+            "Level 1 (%d words) must be clearly SHORTER than Level 2 (%d words). "
+            "Cut Level 1 down to about %d words by deleting whole sentences; leave Level 2 as it is."
+            % (words["1"], words["2"], int(words["2"] * 0.7)))
+    if words["2"] >= words["3"]:
+        lines.append(
+            "Level 2 (%d words) must be clearly SHORTER than Level 3 (%d words). "
+            "Cut Level 2 down to about %d words by deleting whole sentences; leave Level 3 as it is."
+            % (words["2"], words["3"], int(words["3"] * 0.7)))
     return lines
 
 
@@ -261,7 +267,11 @@ def call_api(key, messages, temperature=0.4):
 
 
 def rewrite(article, key=None, verbose=True):
-    """article 需含 body。返回 dict：content / usage / attempts / errors"""
+    """article 需含 body。返回 dict：content / usage / attempts / errors / warnings
+
+    只有硬问题（缺字段、题数不对、梯度倒挂）才重试；分级梯度/词数/句长不达标只记进
+    warnings 并直接放行，省掉 1-2 次调用。
+    """
     key = key or load_key()
     src = article["body"]
     tg = targets(len(src.split()))
@@ -270,7 +280,7 @@ def rewrite(article, key=None, verbose=True):
         {"role": "user", "content": build_prompt(src, tg)},
     ]
     usage_total = {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}
-    last_errs, data = [], None
+    last_errs, last_warns, data = [], [], None
 
     for attempt in range(1, MAX_ATTEMPTS + 1):
         try:
@@ -284,16 +294,21 @@ def rewrite(article, key=None, verbose=True):
         try:
             data = json.loads(raw)
         except json.JSONDecodeError:
-            last_errs = ["返回内容不是合法 JSON"]
+            last_errs, last_warns = ["返回内容不是合法 JSON"], []
             messages.append({"role": "assistant", "content": raw[:2000]})
             messages.append({"role": "user", "content": "Your last reply was not valid JSON. Reply with valid JSON only."})
             if verbose:
                 print("  第 %d 次：JSON 解析失败，重试" % attempt, file=sys.stderr)
             continue
 
-        last_errs = validate(data, tg)
+        last_errs, last_warns = check(data, tg)
         if verbose:
-            print("  第 %d 次：%s" % (attempt, "通过" if not last_errs else "；".join(last_errs)), file=sys.stderr)
+            if last_errs:
+                print("  第 %d 次：%s" % (attempt, "；".join(last_errs)), file=sys.stderr)
+            elif last_warns:
+                print("  第 %d 次：放行（警告：%s）" % (attempt, "；".join(last_warns)), file=sys.stderr)
+            else:
+                print("  第 %d 次：通过" % attempt, file=sys.stderr)
         if not last_errs:
             break
         messages.append({"role": "assistant", "content": json.dumps(data, ensure_ascii=False)[:4000]})
@@ -302,7 +317,8 @@ def rewrite(article, key=None, verbose=True):
             "The draft has these problems:\n- " + "\n- ".join(last_errs) +
             ("\n\nExactly what to change:\n- " + "\n- ".join(hints) if hints else "") +
             "\n\nFix every one of them and return the complete corrected JSON.\n"
-            "Count the words of each level before you answer: a level that is still outside its range is a failure.\n"
+            "Keep every level inside its word range if you can, but never let a lower level "
+            "become longer than a higher one.\n"
             "If a sentence is too long, split it into two shorter sentences. "
             "Do not change any fact, name, number or date."})
         time.sleep(2)
@@ -312,6 +328,7 @@ def rewrite(article, key=None, verbose=True):
         "usage": usage_total,
         "attempts": attempt,
         "errors": last_errs,
+        "warnings": last_warns,
         "targets": tg,
     }
 
