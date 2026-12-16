@@ -23,43 +23,46 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    /* Spotify 深色：近黑 + 分层灰 + 亮绿 */
-    --bg: #121212;
-    --surface: #1f1f1f;
-    --muted: #282828;
-    --text: #ffffff;
-    --text-2: #b3b3b3;
-    --text-3: #8f8f8f;
-    --border: rgba(255, 255, 255, 0.1);
+    /* 暖调深色（2026-12-16 端端定，护眼）：不用纯黑底、不用纯白字
+       底 #1c1a17 / 字 #e8e1d5，对比度约 13.4:1（原 #121212 + #fff 是 18.7:1，长读易累）
+       先例：Kindle / Readwise Reader 护眼模式、GitHub Dark Dimmed、Apple HIG「避免纯黑纯白」 */
+    --bg: #1c1a17;
+    --surface: #25221e;
+    --muted: #2f2b26;
+    --text: #e8e1d5;
+    --text-2: #a89f91;
+    --text-3: #948b7d;
+    --border: rgba(240, 230, 210, 0.12);
     --accent: #1ed760;
     --accent-text: #1ed760;
-    --accent-soft: #0a4020;
-    --on-accent: #000000;
-    --neon-core: #f2fff7;     /* 深色底上用近白灯芯，霓虹感最强 */
-    --neon-glow: rgba(30, 215, 96, .95);
+    --accent-soft: #173d24;
+    --on-accent: #0c0b09;
+    --neon-core: #f6f0e4;     /* 灯芯改成暖白，在暖底上不发冷 */
+    --neon-glow: rgba(30, 215, 96, .9);
     --warn: #e08b6a;
     --ok: #1ed760;
-    --wrong-bg: #3a2620;
+    --wrong-bg: #3a2a22;
   }
 }
 
 :root[data-theme="dark"] {
-  --bg: #121212;
-  --surface: #1f1f1f;
-  --muted: #282828;
-  --text: #ffffff;
-  --text-2: #b3b3b3;
-  --text-3: #8f8f8f;
-  --border: rgba(255, 255, 255, 0.1);
+  /* 与上面 prefers-color-scheme: dark 保持完全一致（跟随系统时走那一段） */
+  --bg: #1c1a17;
+  --surface: #25221e;
+  --muted: #2f2b26;
+  --text: #e8e1d5;
+  --text-2: #a89f91;
+  --text-3: #948b7d;
+  --border: rgba(240, 230, 210, 0.12);
   --accent: #1ed760;
   --accent-text: #1ed760;
-  --accent-soft: #0a4020;
-  --on-accent: #000000;
-  --neon-core: #f2fff7;
-  --neon-glow: rgba(30, 215, 96, .95);
+  --accent-soft: #173d24;
+  --on-accent: #0c0b09;
+  --neon-core: #f6f0e4;
+  --neon-glow: rgba(30, 215, 96, .9);
   --warn: #e08b6a;
   --ok: #1ed760;
-  --wrong-bg: #3a2620;
+  --wrong-bg: #3a2a22;
 }
 
 * { box-sizing: border-box; }
