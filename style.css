@@ -126,13 +126,14 @@ nav.tabs button.on { background: var(--accent-soft); color: var(--accent-text); 
   border-radius: var(--radius); padding: 16px 18px; margin-bottom: 12px;
 }
 .card:hover { border-color: var(--accent); }
-.card h2 { margin: 0 0 6px; font-size: 17px; font-weight: 600; line-height: 1.45; }
-.card p { margin: 0 0 10px; font-size: 14px; color: var(--text-2); line-height: 1.6; }
+/* 间距规则：同组（英文↔中文标题）要近，跨组（标题↔摘要/信息行）要远，一眼能看出分组 */
+.card h2 { margin: 0 0 10px; font-size: 17px; font-weight: 600; line-height: 1.45; letter-spacing: -.005em; }
+.card p { margin: 0 0 14px; font-size: 14px; color: var(--text-2); line-height: 1.6; }
 .card .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 12px; color: var(--text-3); }
 .tag { padding: 2px 8px; border-radius: 999px; background: var(--muted); color: var(--text-2); }
 .tag.read { background: var(--accent-soft); color: var(--accent-text); }
 
-.article-head h1 { font-size: 24px; line-height: 1.35; margin: 4px 0 10px; font-weight: 650; }
+.article-head h1 { font-size: 24px; line-height: 1.35; margin: 4px 0 14px; font-weight: 650; letter-spacing: -.005em; }
 .article-head .sub { font-size: 13px; color: var(--text-2); display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 .article-head .sub a { color: var(--accent-text); }
 
@@ -198,8 +199,8 @@ nav.tabs button.on { background: var(--accent-soft); color: var(--accent-text); 
 .w.saved { border-bottom: 2px solid var(--accent); }
 .article-head h1 .w:hover { background: var(--accent-soft); }
 /* 中文标题：字号与英文标题一致，字重不加粗（常规），颜色降一档（85% 不透明度） */
-.title-zh { font-size: 24px; font-weight: 400; color: var(--text); opacity: .85; margin: 6px 0 10px; line-height: 1.35; }
-.card .tzh { font-size: 17px; font-weight: 400; color: var(--text); opacity: .85; margin: 2px 0 6px; line-height: 1.45; }
+.title-zh { font-size: 24px; font-weight: 400; color: var(--text); opacity: .85; margin: 0 0 20px; line-height: 1.35; letter-spacing: .02em; }
+.card .tzh { font-size: 17px; font-weight: 400; color: var(--text); opacity: .85; margin: 0 0 16px; line-height: 1.45; letter-spacing: .02em; }
 .zh { font-family: var(--sans); font-size: 15px; color: var(--text-2); line-height: 1.8; margin: -6px 0 18px; padding-left: 12px; border-left: 2px solid var(--border); }
 .zh.hidden { display: none; }
 
