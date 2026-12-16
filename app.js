@@ -472,7 +472,7 @@
       /* 其他页面：只有连续天数，没有就不显示（不再出现「今天读一篇」） */
       left = s ? '<span class="meta">已连续 ' + s + " 天</span>" : "";
     }
-    return '<header class="site"><a class="name" href="index.html"><span class="zh">分级新闻</span><span class="en">LevelRead</span></a>' +
+    return '<header class="site"><a class="name" href="index.html"><span class="neon">分级新闻</span><span class="en">LevelRead</span></a>' +
       '<span class="right">' + left +
       '<button class="theme-btn" id="themeBtn" title="切换主题">' + Theme.icon(t) +
       "<span>" + THEME_LABEL[t] + "</span></button></span></header>";

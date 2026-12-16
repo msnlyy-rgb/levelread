@@ -51,7 +51,7 @@
     --neon-ring: 0 0 0 1px rgba(30, 215, 96, .55), 0 0 10px rgba(30, 215, 96, .55), 0 0 22px rgba(30, 215, 96, .28);
     --neon-ring-soft: 0 0 8px rgba(30, 215, 96, .28);
     --neon-anim: neon-breath 2.6s ease-in-out infinite;
-    --name-anim: neon-flicker 9s linear infinite;
+    --name-anim: neon-flicker 6.66s linear infinite;
   }
 }
 
@@ -76,7 +76,7 @@
   --neon-ring: 0 0 0 1px rgba(30, 215, 96, .55), 0 0 10px rgba(30, 215, 96, .55), 0 0 22px rgba(30, 215, 96, .28);
   --neon-ring-soft: 0 0 8px rgba(30, 215, 96, .28);
   --neon-anim: neon-breath 2.6s ease-in-out infinite;
-  --name-anim: neon-flicker 9s linear infinite;
+  --name-anim: neon-flicker 6.66s linear infinite;
 }
 
 * { box-sizing: border-box; }
@@ -356,8 +356,8 @@ footer.site { margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--b
    站名「坏灯」闪烁 + 选中态发光。动效只在深色启用（浅色 --neon-anim / --name-anim 为 none，
    只留静态淡光晕）；系统开启「减少动态效果」时全部关闭。 */
 
-/* 9 秒一轮：平时常亮，周期末段连闪 3 下。1% = 90ms，
-   三次掉亮落在 7.11s / 7.47s / 7.74s —— 任意 1 秒内不超过 3 次闪烁（WCAG 2.3.1 光敏安全线） */
+/* 6.66 秒一轮（端端 2026-12-16 定）：平时常亮，周期末段连闪 3 下。1% ≈ 67ms，
+   三次掉亮落在 5.26s / 5.53s / 5.73s —— 任意 1 秒内不超过 3 次闪烁（WCAG 2.3.1 光敏安全线） */
 @keyframes neon-flicker {
   0%, 78% { opacity: 1; }
   79% { opacity: .25; }
@@ -375,7 +375,7 @@ footer.site { margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--b
 }
 
 /* 只闪中文四字，英文 LevelRead 保持稳定（一起闪会像页面坏了，而不是灯坏了） */
-header.site .name .zh { animation: var(--name-anim); }
+header.site .name .neon { animation: var(--name-anim); }
 
 /* 第一档：主控件 —— 外发光 + 呼吸 */
 .levels button.on,
@@ -390,7 +390,7 @@ header.site .name .zh { animation: var(--name-anim); }
 .body .s.speaking { box-shadow: var(--neon-ring-soft); }
 
 @media (prefers-reduced-motion: reduce) {
-  header.site .name .zh,
+  header.site .name .neon,
   .levels button.on,
   .reader .play:not(:disabled) { animation: none; }
 }
