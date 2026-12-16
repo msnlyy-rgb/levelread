@@ -22,13 +22,21 @@ SENT_AVG = {"1": 10, "2": 16, "3": 26}
 
 
 def load_key():
+    """按顺序找 key：项目专用文件 → 环境变量 → dsh 旧文件。
+
+    项目专用文件排第一，是因为 ~/.zshrc 里导出的 DEEPSEEK_API_KEY 是已失效的旧 key，
+    环境变量优先的话会盖掉新 key 继续 401。
+    """
+    for path in ("~/.dsh/levelread-key", "~/.dsh/deepseek-api-key"):
+        p = os.path.expanduser(path)
+        if os.path.exists(p):
+            k = open(p).read().strip()
+            if k:
+                return k
     k = os.environ.get("DEEPSEEK_API_KEY", "").strip()
     if k:
         return k
-    path = os.path.expanduser("~/.dsh/deepseek-api-key")
-    if os.path.exists(path):
-        return open(path).read().strip()
-    raise RuntimeError("找不到 DeepSeek API key（环境变量或 ~/.dsh/deepseek-api-key）")
+    raise RuntimeError("找不到 DeepSeek API key（~/.dsh/levelread-key、环境变量或 ~/.dsh/deepseek-api-key）")
 
 
 def targets(src_words):

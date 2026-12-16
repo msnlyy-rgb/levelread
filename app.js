@@ -424,7 +424,10 @@
   };
 
   /* ---------- 工具 ---------- */
-  var CN = { tech: "科技", football: "足球", china: "中国", world: "国际" };
+  var CN = { tech: "科技", football: "足球", china: "中国", world: "国际", life: "生活" };
+  /* 生活类按子类显示标签 */
+  var SUB = { tips: "生活技巧", health: "健康", food: "美食", sport: "运动", abroad: "海外生活" };
+  function catLabel(a) { return (a.sub && SUB[a.sub]) || CN[a.category] || a.category || ""; }
   var LEVEL_NOTE = {
     "1": "Level 1 · 常用词、短句，适合轻松起步",
     "2": "Level 2 · 表达自然，细节更多",
@@ -502,7 +505,7 @@
         var days = Object.keys(byDay).sort().reverse();
         var html = head() +
           '<nav class="tabs">' +
-          [["all", "全部"], ["tech", "科技"], ["football", "足球"], ["china", "中国"], ["world", "国际"]]
+          [["all", "全部"], ["life", "生活"], ["tech", "科技"], ["football", "足球"], ["china", "中国"], ["world", "国际"]]
             .map(function (t) {
               return '<button data-cat="' + t[0] + '" class="' + (cat === t[0] ? "on" : "") + '">' + t[1] + "</button>";
             }).join("") + "</nav>";
@@ -514,7 +517,7 @@
               "<h2>" + esc(a.title) + "</h2>" +
               (a.title_zh ? '<div class="tzh">' + esc(a.title_zh) + "</div>" : "") +
               "<p>" + esc(a.summary || "") + "</p>" +
-              '<div class="row"><span class="tag">' + (CN[a.category] || a.category) + "</span>" +
+              '<div class="row"><span class="tag">' + catLabel(a) + "</span>" +
               '<span class="tag">' + esc(a.source || "") + "</span>" +
               "<span>" + w + " 词 · 约 " + minutes(w) + " 分钟</span>" +
               (Read.has(a.id) ? '<span class="tag read">已读</span>' : "") +
@@ -698,7 +701,7 @@
         var html = head() +
           '<div class="article-head"><h1>' + linkify(art.title) + "</h1>" +
           (art.title_zh ? '<div class="title-zh">' + esc(art.title_zh) + "</div>" : "") +
-          '<div class="sub"><span>' + (CN[art.category] || "") + "</span>" +
+          '<div class="sub"><span>' + catLabel(art) + "</span>" +
           "<span>" + esc(art.date || "") + "</span>" +
           "<span>" + w + " 词 · 约 " + minutes(w) + " 分钟</span>" +
           (art.link ? '<a href="' + esc(art.link) + '" target="_blank" rel="noopener">原文 ' + esc(art.source || "") + " ↗</a>" : "") +

@@ -1,11 +1,27 @@
 [
  {
+  "id": "2026-12-16-best-pop-up-christmas-markets-across-the",
+  "date": "2026-12-16",
+  "title": "Best Pop-Up Christmas Markets Across the United States",
+  "title_zh": "美国各地最佳快闪圣诞集市",
+  "summary": "From Victorian London to a Danish village, these pop-up Christmas markets offer lights, food, and festive fun across the U.S.",
+  "category": "life",
+  "sub": "abroad",
+  "source": "Matador Network",
+  "words": {
+   "1": 155,
+   "2": 205,
+   "3": 330
+  }
+ },
+ {
   "id": "2026-12-15-students-sell-campus-entry-to-china-s",
   "date": "2026-12-15",
   "title": "Students Sell Campus Entry to China's Top Universities",
   "title_zh": "学生兜售中国顶尖大学的校园通行证",
   "summary": "Students and staff at top Chinese universities are charging visitors for unofficial campus access due to high demand and strict rules.",
   "category": "china",
+  "sub": "",
   "source": "Sixth Tone",
   "words": {
    "1": 147,
@@ -20,6 +36,7 @@
   "title_zh": "甲骨文以溢价转售微软的弃用GPU集群",
   "summary": "Oracle says it resold a GPU cluster that Microsoft did not renew, at a 12% higher price, to a new customer.",
   "category": "tech",
+  "sub": "",
   "source": "TechCrunch",
   "words": {
    "1": 132,
@@ -34,6 +51,7 @@
   "title_zh": "虚假工作机会将泰国夫妇诱入柬埔寨诈骗园区",
   "summary": "A Thai couple was lured by a fake job ad and forced to work in a Cambodian scam compound, highlighting a global fraud industry.",
   "category": "world",
+  "sub": "",
   "source": "NPR World",
   "words": {
    "1": 153,
@@ -48,6 +66,7 @@
   "title_zh": "阿劳霍对永久转会利物浦心存疑虑",
   "summary": "Ronald Araujo is unsure about joining Liverpool permanently, while Barcelona may lower his €55m price and other clubs show interest.",
   "category": "football",
+  "sub": "",
   "source": "Football365",
   "words": {
    "1": 131,

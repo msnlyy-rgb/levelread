@@ -88,6 +88,7 @@ def write_article(item, d):
         "title_zh": ensure_title_zh(c),
         "summary": c.get("summary", ""),
         "category": item.get("category", "world"),
+        "sub": item.get("sub", ""),
         "source": item.get("source", ""),
         "link": item.get("link", ""),
         "date": day,
@@ -114,6 +115,7 @@ def reindex():
             "title_zh": a.get("title_zh", ""),
             "summary": a.get("summary", ""),
             "category": a.get("category", "world"),
+            "sub": a.get("sub", ""),
             "source": a.get("source", ""),
             "words": {lv: len(a["levels"][lv]["body"].split()) for lv in ("1", "2", "3")},
         })

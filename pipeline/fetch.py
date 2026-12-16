@@ -12,7 +12,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from email.utils import parsedate_to_datetime
 
 try:
@@ -23,7 +23,9 @@ except ImportError:
 UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
 TIMEOUT = 25
 
-# category: world(国际综合) / tech(科技AI) / football(足球) / china(中国相关)
+# category: world(国际综合) / tech(科技AI) / football(足球) / china(中国相关) / life(生活)
+# life 类用 sub 细分：tips(生活技巧) / health(健康) / food(美食) / sport(运动) / abroad(海外生活)
+# 全部为国外站点；min_words 可按源放宽正文下限（美食类正文普遍偏短）
 SOURCES = [
     {"name": "NPR World", "category": "world", "url": "https://feeds.npr.org/1004/rss.xml"},
     {"name": "NPR News", "category": "world", "url": "https://feeds.npr.org/1006/rss.xml"},
@@ -32,6 +34,13 @@ SOURCES = [
     {"name": "Football365", "category": "football", "url": "https://www.football365.com/feed"},
     {"name": "Football Italia", "category": "football", "url": "https://www.football-italia.net/feed"},
     {"name": "Sixth Tone", "category": "china", "url": "https://www.sixthtone.com/rss"},
+    {"name": "Lifehacker", "category": "life", "sub": "tips", "url": "https://lifehacker.com/feed/rss",
+     "skip_url": ["/entertainment/"]},
+    {"name": "NPR Health", "category": "life", "sub": "health", "url": "https://feeds.npr.org/1128/rss.xml"},
+    {"name": "NPR Food", "category": "life", "sub": "food", "url": "https://feeds.npr.org/1053/rss.xml", "min_words": 120},
+    {"name": "Runner's World", "category": "life", "sub": "sport", "url": "https://www.runnersworld.com/rss/all.xml/"},
+    {"name": "Matador Network", "category": "life", "sub": "abroad", "url": "https://matadornetwork.com/feed/"},
+    {"name": "Nomadic Matt", "category": "life", "sub": "abroad", "url": "https://www.nomadicmatt.com/feed/"},
 ]
 
 MAX_BODY_WORDS = 700   # 超过就截断，控制改写成本，也降低压缩难度
@@ -46,14 +55,38 @@ NOISE = (
     "associated press", "reuters", "copyright",
 )
 
-# 标题里出现这些词的文章直接排除（不适合语言学习 / 敏感）
-SKIP_TITLE = (
-    "horoscope", "crossword", "wordle", "quiz", "recipe", "obituary",
+# 所有分类都排除：敏感内容、互动小游戏、广告
+SKIP_TITLE_ALL = (
+    "horoscope", "crossword", "wordle", "quiz", "obituary",
     "election", "shooting", "killed", "dead", "death toll", "war", "attack",
     "rape", "abuse", "suicide", "protest", "sanction",
-    "opinion", "column", "letter", "verdict", "fan says", "views:", "podcast",
+    "sponsored", "advertisement",
+)
+
+# 仅新闻类排除：评论、预测、榜单等非事实文体。
+# 生活类不套用——生活类标题几乎都含 tips / recipe / ratings 这些词，套上就抓不到东西了。
+SKIP_TITLE_NEWS = (
+    "recipe", "opinion", "column", "letter", "verdict", "fan says", "views:", "podcast",
     "preview", "predictions", "ratings", "best bets", "tips",
 )
+
+
+# 生活类额外排除：促销/联盟营销文（学不到地道表达，内容也偏广告）
+PROMO = re.compile(
+    r"(\d+\s*%\s*off|\bdeals?\b|\bdiscount\b|\bcoupon\b|\bblack friday\b|\bcyber monday\b|\bgift guide\b|\$\d)",
+    re.I,
+)
+
+
+def skip_title(item):
+    t = item["title"].lower()
+    if any(k in t for k in SKIP_TITLE_ALL):
+        return True
+    if item["category"] != "life" and any(k in t for k in SKIP_TITLE_NEWS):
+        return True
+    if item["category"] == "life" and PROMO.search(item["title"]):
+        return True
+    return False
 
 
 def http_get(url, timeout=TIMEOUT):
@@ -120,6 +153,8 @@ def fetch_rss(src):
                     break
         if not title or not link:
             continue
+        if any(s in link for s in src.get("skip_url", [])):
+            continue
         desc = ""
         for child in it:
             if local(child) in ("description", "encoded", "summary", "content"):
@@ -139,6 +174,8 @@ def fetch_rss(src):
             "published": pub.isoformat() if pub else None,
             "source": src["name"],
             "category": src["category"],
+            "sub": src.get("sub", ""),
+            "min_words": src.get("min_words", MIN_BODY_WORDS),
         })
     return items
 
@@ -182,16 +219,15 @@ def extract_body(url):
     return body.strip(), len(body.split())
 
 
-def collect(with_body=False, per_source=6, max_age_hours=48):
-    """抓取全部源，返回去重后的候选文章。with_body=True 时逐篇抓正文。"""
+def candidates(per_source=6, max_age_hours=48):
+    """抓全部源的 RSS（不抓正文），过滤后按发布时间倒序返回。"""
     seen_links, cands = set(), []
     for src in SOURCES:
         print("抓取 %s ..." % src["name"], file=sys.stderr)
-        items = fetch_rss(src)[:per_source]
-        for it in items:
+        for it in fetch_rss(src)[:per_source]:
             if it["link"] in seen_links:
                 continue
-            if any(k in it["title"].lower() for k in SKIP_TITLE):
+            if skip_title(it):
                 continue
             seen_links.add(it["link"])
             cands.append(it)
@@ -206,12 +242,17 @@ def collect(with_body=False, per_source=6, max_age_hours=48):
         if age <= max_age_hours:
             fresh.append(c)
     fresh.sort(key=lambda x: x["published"] or "", reverse=True)
+    return fresh
 
+
+def collect(with_body=False, per_source=6, max_age_hours=48):
+    """抓取全部源，返回去重后的候选文章。with_body=True 时逐篇抓正文。"""
+    fresh = candidates(per_source, max_age_hours)
     if with_body:
         kept = []
         for c in fresh:
             body, n = extract_body(c["link"])
-            if n < MIN_BODY_WORDS:
+            if n < c.get("min_words", MIN_BODY_WORDS):
                 print("    [丢弃] 正文过短(%d词): %s" % (n, c["title"][:50]), file=sys.stderr)
                 continue
             c["body"], c["words"] = body, n
@@ -220,8 +261,81 @@ def collect(with_body=False, per_source=6, max_age_hours=48):
     return fresh
 
 
+# ---------- 每日选文：7 天固定轮换表（周一=0），主类没新稿就用国际/中国补位 ----------
+WEEK_PLAN = {0: "tips", 1: "health", 2: "tech", 3: "food", 4: "sport", 5: "football", 6: "abroad"}
+FALLBACK = ["world", "china"]
+SUB_CN = {"tips": "生活技巧", "health": "健康", "food": "美食", "sport": "运动", "abroad": "海外生活"}
+
+
+def _match(c, key):
+    return c.get("sub") == key if key in SUB_CN else c["category"] == key
+
+
+def pick_for_date(cands, day=None, exclude_links=(), force=None):
+    """从候选里选出当天要发的 1 篇，返回 (候选, 实际命中的类目)。
+
+    force 可指定类目（试产用）；exclude_links 用来跳过已经发过的文章。
+    """
+    day = day or date.today()
+    key = force or WEEK_PLAN[day.weekday()]
+    order = [key] + [k for k in FALLBACK if k != key]
+    for k in order:
+        for c in cands:
+            if c["link"] not in exclude_links and _match(c, k):
+                return c, k
+    for c in cands:  # 全部落空：退而取任意一篇还没发过的
+        if c["link"] not in exclude_links:
+            return c, c.get("sub") or c["category"]
+    return None, None
+
+
+def pick_with_body(day=None, force=None, exclude_links=()):
+    """按轮换表选文，正文按需抓——拿到第一篇合格的就停，不必把候选全抓一遍。"""
+    day = day or date.today()
+    key = force or WEEK_PLAN[day.weekday()]
+    order = [key] + [k for k in FALLBACK if k != key]
+    fresh = candidates()
+    for k in order:
+        for c in fresh:
+            if c["link"] in exclude_links or not _match(c, k):
+                continue
+            body, n = extract_body(c["link"])
+            if n < c.get("min_words", MIN_BODY_WORDS):
+                print("    [丢弃] 正文过短(%d词): %s" % (n, c["title"][:50]), file=sys.stderr)
+                continue
+            c["body"], c["words"] = body, n
+            return c, k
+    return None, None
+
+
+def published_links():
+    """已上线文章的原文链接，避免每天重复选到同一篇。"""
+    import glob
+    import os
+    base = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    links = set()
+    for p in glob.glob(os.path.join(base, "data", "articles", "*.json")):
+        try:
+            links.add(json.load(open(p, encoding="utf-8")).get("link", ""))
+        except Exception:
+            pass
+    return links
+
+
 if __name__ == "__main__":
     want_body = "--body" in sys.argv
+
+    if "--pick" in sys.argv:
+        day = date.fromisoformat(sys.argv[sys.argv.index("--date") + 1]) if "--date" in sys.argv else None
+        force = sys.argv[sys.argv.index("--cat") + 1] if "--cat" in sys.argv else None
+        c, key = pick_with_body(day, force, published_links())
+        if not c:
+            print("没有可选的文章", file=sys.stderr)
+            sys.exit(1)
+        print("选中 [%s] %s（%s，正文 %d 词）" % (key, c["title"], c["source"], c.get("words", 0)), file=sys.stderr)
+        print(json.dumps(c, ensure_ascii=False, indent=2))
+        sys.exit(0)
+
     cands = collect(with_body=want_body)
     if "--json" in sys.argv:
         print(json.dumps(cands, ensure_ascii=False, indent=2))
@@ -231,4 +345,5 @@ if __name__ == "__main__":
             extra = ""
             if want_body:
                 extra = " | 正文 %d 词" % c.get("words", 0)
-            print("[%s] %s%s\n    %s" % (c["category"], c["title"], extra, c["link"]))
+            label = c.get("sub") or c["category"]
+            print("[%s] %s%s\n    %s" % (label, c["title"], extra, c["link"]))
