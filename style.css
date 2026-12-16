@@ -197,8 +197,9 @@ nav.tabs button.on { background: var(--accent-soft); color: var(--accent-text); 
 .w:hover { background: var(--accent-soft); }
 .w.saved { border-bottom: 2px solid var(--accent); }
 .article-head h1 .w:hover { background: var(--accent-soft); }
-.title-zh { font-size: 15px; color: var(--text-2); margin: 6px 0 10px; line-height: 1.5; }
-.card .tzh { font-size: 14px; color: var(--text-2); margin: 2px 0 6px; }
+/* 中文标题：字号、字重与英文标题一致，只把颜色降一档（85% 不透明度） */
+.title-zh { font-size: 24px; font-weight: 650; color: var(--text); opacity: .85; margin: 6px 0 10px; line-height: 1.35; }
+.card .tzh { font-size: 17px; font-weight: 600; color: var(--text); opacity: .85; margin: 2px 0 6px; line-height: 1.45; }
 .zh { font-family: var(--sans); font-size: 15px; color: var(--text-2); line-height: 1.8; margin: -6px 0 18px; padding-left: 12px; border-left: 2px solid var(--border); }
 .zh.hidden { display: none; }
 
@@ -287,4 +288,5 @@ footer.site { margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--b
   body { font-size: 15px; }
   .body { font-size: 17px; }
   .article-head h1 { font-size: 21px; }
+  .title-zh { font-size: 21px; }
 }

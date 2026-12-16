@@ -37,9 +37,11 @@
     });
   }
 
-  /* ---------- 主题：auto / light / dark 三态循环 ---------- */
+  /* ---------- 主题：auto / light / dark 三态循环，默认深色 ---------- */
   var THEME_LABEL = { auto: "跟随系统", light: "浅色", dark: "深色" };
   var THEME_NEXT = { auto: "light", light: "dark", dark: "auto" };
+  var THEME_DEFAULT = "dark";   // 站名霓虹在深色下最好看，默认用深色
+  var THEME_VER = "lr_theme_ver";
   var ICON = {
     sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
     moon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/></svg>',
@@ -50,9 +52,17 @@
   };
 
   var Theme = {
+    /* 一次性迁移：把「没存过」和「跟随系统」都改成深色（只执行一次，
+       之后用户自己点回「跟随系统」不会再被覆盖）。 */
+    migrate: function () {
+      if (get(THEME_VER, 0) >= 1) return;
+      var t = get(LS.theme, null);
+      if (!t || t === "auto") set(LS.theme, THEME_DEFAULT);
+      set(THEME_VER, 1);
+    },
     get: function () {
-      var t = get(LS.theme, "auto");
-      return THEME_LABEL[t] ? t : "auto";
+      var t = get(LS.theme, THEME_DEFAULT);
+      return THEME_LABEL[t] ? t : THEME_DEFAULT;
     },
     apply: function (t) {
       var root = document.documentElement;
@@ -67,6 +77,7 @@
     },
     icon: function (t) { return t === "light" ? ICON.sun : t === "dark" ? ICON.moon : ICON.auto; }
   };
+  Theme.migrate();
   Theme.apply(Theme.get());
 
   /* ---------- 全文朗读（浏览器 Web Speech） ---------- */
