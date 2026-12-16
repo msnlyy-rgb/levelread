@@ -11,16 +11,17 @@
   --accent-text: #0e5c2e;   /* 文字用：原绿在白底只有 2.6:1，小字发虚 */
   --accent-soft: #d9f5e3;
   --on-accent: #000000;     /* 绿底上的字：Spotify 用黑字 */
-  --neon-core: #1db954;     /* 站名灯芯：浅色底上用绿字才看得见 */
-  --neon-glow: rgba(29, 185, 84, .45);
+  --neon-core: #0e8a3c;     /* 站名灯芯：浅色用深绿芯（白底上 4.45:1，原 #1db954 只有 2.59:1） */
+  --neon-glow: rgba(14, 138, 60, .55);
   --warn: #b4532f;
   --ok: #1aa34a;
   --wrong-bg: #fbeae4;
-  /* 霓虹光晕（2026-12-16）：浅色只给静态淡光晕，不闪不呼吸——绿光落在白底上容易显脏 */
-  --neon-ring: 0 0 0 1px rgba(29, 185, 84, .32), 0 0 10px rgba(29, 185, 84, .18);
-  --neon-ring-soft: 0 0 8px rgba(29, 185, 84, .16);
-  --neon-anim: none;
-  --name-anim: none;
+  /* 霓虹光晕 + 动效（2026-12-16 端端定：浅色与深色完全一致，都要光晕、都要闪） */
+  --neon-ring: 0 0 0 1px rgba(29, 185, 84, .55), 0 0 10px rgba(29, 185, 84, .4), 0 0 22px rgba(29, 185, 84, .22);
+  --neon-ring-hi: 0 0 0 1px rgba(29, 185, 84, .8), 0 0 16px rgba(29, 185, 84, .6), 0 0 34px rgba(29, 185, 84, .36);
+  --neon-ring-soft: 0 0 8px rgba(29, 185, 84, .28);
+  --neon-anim: neon-breath 2.6s ease-in-out infinite;
+  --name-anim: neon-flicker 19s linear infinite, neon-shimmer 7.3s ease-in-out infinite;
   --radius: 10px;
   --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
   --serif: "Iowan Old Style", "Palatino Linotype", Georgia, "Songti SC", serif;
@@ -47,11 +48,12 @@
     --warn: #e08b6a;
     --ok: #1ed760;
     --wrong-bg: #3a2a22;
-    /* 霓虹光晕 + 动效（深色才启用）：站名坏灯闪烁、选中态呼吸 */
+    /* 霓虹光晕 + 动效：站名坏灯闪烁、选中态呼吸 */
     --neon-ring: 0 0 0 1px rgba(30, 215, 96, .55), 0 0 10px rgba(30, 215, 96, .55), 0 0 22px rgba(30, 215, 96, .28);
+    --neon-ring-hi: 0 0 0 1px rgba(30, 215, 96, .8), 0 0 16px rgba(30, 215, 96, .8), 0 0 34px rgba(30, 215, 96, .45);
     --neon-ring-soft: 0 0 8px rgba(30, 215, 96, .28);
     --neon-anim: neon-breath 2.6s ease-in-out infinite;
-    --name-anim: neon-flicker 6.66s linear infinite;
+    --name-anim: neon-flicker 19s linear infinite, neon-shimmer 7.3s ease-in-out infinite;
   }
 }
 
@@ -74,9 +76,10 @@
   --ok: #1ed760;
   --wrong-bg: #3a2a22;
   --neon-ring: 0 0 0 1px rgba(30, 215, 96, .55), 0 0 10px rgba(30, 215, 96, .55), 0 0 22px rgba(30, 215, 96, .28);
+  --neon-ring-hi: 0 0 0 1px rgba(30, 215, 96, .8), 0 0 16px rgba(30, 215, 96, .8), 0 0 34px rgba(30, 215, 96, .45);
   --neon-ring-soft: 0 0 8px rgba(30, 215, 96, .28);
   --neon-anim: neon-breath 2.6s ease-in-out infinite;
-  --name-anim: neon-flicker 6.66s linear infinite;
+  --name-anim: neon-flicker 19s linear infinite, neon-shimmer 7.3s ease-in-out infinite;
 }
 
 * { box-sizing: border-box; }
@@ -353,25 +356,72 @@ footer.site { margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--b
 }
 
 /* ---------- 霓虹动效（2026-12-16 端端定） ----------
-   站名「坏灯」闪烁 + 选中态发光。动效只在深色启用（浅色 --neon-anim / --name-anim 为 none，
-   只留静态淡光晕）；系统开启「减少动态效果」时全部关闭。 */
+   站名「坏灯」闪烁 + 选中态发光。深浅两套都启用（颜色由各主题的 --neon-* 变量决定，
+   动效本身完全共用）；系统开启「减少动态效果」时全部关闭。 */
 
-/* 6.66 秒一轮（端端 2026-12-16 定）：平时常亮，周期末段连闪 3 下。1% ≈ 67ms，
-   三次掉亮落在 5.26s / 5.53s / 5.73s —— 任意 1 秒内不超过 3 次闪烁（WCAG 2.3.1 光敏安全线） */
+/* 19 秒一轮的「鬼片式」不规则闪烁（端端 2026-12-16 定，替代原 6.66 秒固定三连闪）。
+   原来每轮固定在末尾闪 3 下、间隔均等、深度接近，看两轮就摸清了，像节拍器。
+   现在 19 秒里有 5 组事件，间隔 0.2s / 4.4s / 3.4s / 1.8s 全不相等，深度从 .62 到 .06：
+     2.58s  单次短抖（.2，95ms）
+     3.61s + 3.84s  连抖两下（.45 → .1）
+     8.38s  几乎全灭（.06）撑 0.57s，再挣扎着亮起（.5 → .18 → 1）
+     12.6s  慢速电压下坠：1.7 秒慢慢暗到 .62 再回升（不是闪，是「喘」）
+     16.09s + 16.28s  连抖两下（.25 → .35）
+     17.59s 收尾一次浅抖（.7）
+   安全性：解析核算任意 1 秒窗口内最多 2 次闪灭，低于 WCAG 2.3.1 光敏安全线的 3 次上限。 */
 @keyframes neon-flicker {
-  0%, 78% { opacity: 1; }
-  79% { opacity: .25; }
-  80.5% { opacity: 1; }
-  83% { opacity: .35; }
-  84.5% { opacity: .95; }
-  86% { opacity: .45; }
-  87.5%, 100% { opacity: 1; }
+  0%, 13.6% { opacity: 1; }
+  13.7% { opacity: .2; }
+  13.9% { opacity: .2; }
+  14.1% { opacity: 1; }
+  19% { opacity: 1; }
+  19.1% { opacity: .45; }
+  19.4% { opacity: .45; }
+  19.6% { opacity: 1; }
+  20.2% { opacity: 1; }
+  20.3% { opacity: .1; }
+  20.6% { opacity: .1; }
+  20.9% { opacity: 1; }
+  44.1% { opacity: 1; }
+  44.2% { opacity: .06; }
+  47.1% { opacity: .06; }
+  47.2% { opacity: .5; }
+  47.5% { opacity: .5; }
+  47.9% { opacity: .18; }
+  48.4% { opacity: .18; }
+  48.9% { opacity: 1; }
+  66.3% { opacity: 1; }
+  69.5% { opacity: .62; }
+  72.1% { opacity: .62; }
+  75.3% { opacity: 1; }
+  84.7% { opacity: 1; }
+  84.8% { opacity: .25; }
+  85.1% { opacity: .25; }
+  85.3% { opacity: 1; }
+  85.7% { opacity: 1; }
+  85.8% { opacity: .35; }
+  86.1% { opacity: .35; }
+  86.3% { opacity: 1; }
+  92.6% { opacity: 1; }
+  92.7% { opacity: .7; }
+  93% { opacity: .7; }
+  93.2%, 100% { opacity: 1; }
 }
 
-/* 主控件呼吸：2.6 秒一次，幅度小，不抢正文 */
+/* 微颤：7.3 秒一轮，亮度在 .9~1 之间缓慢起伏——常亮时也不是死亮，像电压不稳。
+   与主闪 19 秒互不成整数比，叠加后约 139 秒才完全重复一次，肉眼看不出周期。 */
+@keyframes neon-shimmer {
+  0%, 100% { filter: brightness(1); }
+  23% { filter: brightness(.9); }
+  46% { filter: brightness(1); }
+  71% { filter: brightness(.94); }
+  88% { filter: brightness(1); }
+}
+
+/* 主控件呼吸：2.6 秒一次，幅度小，不抢正文。光晕颜色走变量，深浅两套各自适配 */
 @keyframes neon-breath {
-  0%, 100% { box-shadow: 0 0 0 1px rgba(30, 215, 96, .55), 0 0 10px rgba(30, 215, 96, .55), 0 0 22px rgba(30, 215, 96, .28); }
-  50% { box-shadow: 0 0 0 1px rgba(30, 215, 96, .8), 0 0 16px rgba(30, 215, 96, .8), 0 0 34px rgba(30, 215, 96, .45); }
+  0%, 100% { box-shadow: var(--neon-ring); }
+  50% { box-shadow: var(--neon-ring-hi); }
 }
 
 /* 只闪中文四字，英文 LevelRead 保持稳定（一起闪会像页面坏了，而不是灯坏了） */
