@@ -13,7 +13,7 @@ import urllib.request
 
 API = "https://api.deepseek.com/chat/completions"
 MODEL = "deepseek-chat"
-MAX_ATTEMPTS = 3
+MAX_ATTEMPTS = 4
 
 # 各难度句长约束（词）。提示词按 INSTRUCT 写，校验按 SENT_MAX 判（留一点余量）
 SENT_INSTRUCT = {"1": 12, "2": 20, "3": 35}
@@ -80,10 +80,10 @@ Produce JSON with this exact schema:
     "3": {{"body": "...", "zh": "..."}}
   }},
   "vocab": [
-    {{"word": "", "pos": "", "ipa": "", "zh": "", "sentence": "", "level": 1}}
+    {{"word": "", "pos": "", "ipa": "", "zh": "", "sentence": "", "sentence_zh": "", "level": 1}}
   ],
   "quiz": [
-    {{"type": "comprehension", "q": "", "options": ["", "", "", ""], "answer": 0, "explain_zh": ""}}
+    {{"type": "comprehension", "q": "", "q_zh": "", "options": ["", "", "", ""], "answer": 0, "explain_zh": ""}}
   ]
 }}
 
@@ -120,7 +120,12 @@ Level 3 (B2):
 
 VOCAB
 - 8 to 10 entries. Pick words a B1 learner would not know but that are useful and appear in the Level 2 or Level 3 body.
-- "sentence" = the exact sentence from the Level 3 body where the word appears.
+- "sentence" = a SHORT, SIMPLE example sentence that shows how the word is used, written for a B1 learner.
+  10 to 16 words. Everyday vocabulary only. It does NOT have to be a sentence from the article:
+  write a fresh, general example instead, so that the learner can read it without knowing the article.
+  Never put a specific fact, number, name or claim from the article into it, and never state anything about
+  the real world that could be wrong. Use the word in the same part of speech and the same sense as "zh".
+- "sentence_zh" = a natural Chinese translation of "sentence".
 - "ipa" = standard IPA, e.g. /ˈtaɪɡər/.
 - "pos" = part of speech, e.g. n., v., adj., adv.
 - "zh" = concise Chinese meaning.
@@ -129,6 +134,7 @@ VOCAB
 QUIZ
 - Exactly 4 questions: 3 comprehension (answerable from the article, not from general knowledge) + 1 vocabulary question testing one of the vocab words.
 - 4 options each, exactly one correct. "answer" = 0-based index of the correct option.
+- "q_zh" = a natural Chinese translation of the question. Translate the question only, never the options.
 - "explain_zh" = one short Chinese sentence explaining why the answer is correct.
 - At least one question must require reading the whole article, not just the first paragraph. Do not make every question answerable from the opening sentence.
 - No trick questions, no trivia."""
@@ -182,10 +188,14 @@ def validate(data, tg):
     if not (8 <= len(vocab) <= 10):
         errs.append("生词表 %d 个，应为 8-10 个" % len(vocab))
     for v in vocab:
-        for f in ("word", "pos", "ipa", "zh", "sentence"):
+        for f in ("word", "pos", "ipa", "zh", "sentence", "sentence_zh"):
             if not v.get(f):
                 errs.append("生词 %s 缺少字段 %s" % (v.get("word", "?"), f))
                 break
+        else:
+            n = len(v["sentence"].split())
+            if not (8 <= n <= 20):
+                errs.append("生词 %s 例句 %d 词，应为 8-20 词的简单句" % (v["word"], n))
     quiz = data.get("quiz") or []
     if len(quiz) != 4:
         errs.append("Quiz %d 题，应为 4 题" % len(quiz))
@@ -196,9 +206,42 @@ def validate(data, tg):
         a = q.get("answer")
         if not isinstance(a, int) or not (0 <= a < len(opts)):
             errs.append("Quiz 第 %d 题 answer 非法" % i)
+        if not q.get("q_zh"):
+            errs.append("Quiz 第 %d 题缺少题干翻译 q_zh" % i)
         if not q.get("explain_zh"):
             errs.append("Quiz 第 %d 题缺少解析" % i)
     return errs
+
+
+def fix_hint(data, tg):
+    """把校验问题翻译成「具体要砍/加多少词」的指令。
+
+    只说「Level 2 太长」模型往往改不动；给出当前词数、目标区间和要删的词数，压缩才稳定。
+    """
+    words = {}
+    for lv in ("1", "2", "3"):
+        words[lv] = len((((data.get("levels") or {}).get(lv) or {}).get("body") or "").split())
+
+    lines = []
+    for lv in ("1", "2", "3"):
+        w, (lo, hi) = words[lv], tg[lv]
+        if w > hi:
+            lines.append(
+                "Level %s is %d words. It MUST be %d-%d words. Delete about %d words: "
+                "drop whole sentences that carry the least important details. "
+                "Do NOT replace a long sentence with a shorter rewording of the same idea, "
+                "and do NOT move text from Level 3 into Level 2."
+                % (lv, w, lo, hi, w - hi))
+        elif w < lo:
+            lines.append(
+                "Level %s is %d words. It MUST be %d-%d words. Add about %d words of detail "
+                "taken from the source article." % (lv, w, lo, hi, lo - w))
+    if words["2"] and words["3"] and words["2"] > words["3"] * 0.88:
+        lines.append(
+            "Level 2 (%d words) is too close to Level 3 (%d words). Level 2 must be at most %d words. "
+            "Cut about %d more words from Level 2 only; leave Level 3 as it is."
+            % (words["2"], words["3"], int(words["3"] * 0.88), words["2"] - int(words["3"] * 0.88)))
+    return lines
 
 
 def call_api(key, messages, temperature=0.4):
@@ -254,11 +297,12 @@ def rewrite(article, key=None, verbose=True):
         if not last_errs:
             break
         messages.append({"role": "assistant", "content": json.dumps(data, ensure_ascii=False)[:4000]})
+        hints = fix_hint(data, tg)
         messages.append({"role": "user", "content":
             "The draft has these problems:\n- " + "\n- ".join(last_errs) +
+            ("\n\nExactly what to change:\n- " + "\n- ".join(hints) if hints else "") +
             "\n\nFix every one of them and return the complete corrected JSON.\n"
-            "If a level is too long, compress it by dropping the least important details. "
-            "If a level is too short, add detail taken from the source article.\n"
+            "Count the words of each level before you answer: a level that is still outside its range is a failure.\n"
             "If a sentence is too long, split it into two shorter sentences. "
             "Do not change any fact, name, number or date."})
         time.sleep(2)

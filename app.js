@@ -488,13 +488,22 @@
       '<span>内容由 AI 自动改写，事实以原文为准</span></footer>';
   }
 
+  /* 本地日期 YYYY-MM-DD。站点一次备好一周的文章，首页只放行 date <= 今天的 */
+  function todayStr() {
+    var d = new Date();
+    var m = d.getMonth() + 1, day = d.getDate();
+    return d.getFullYear() + "-" + (m < 10 ? "0" + m : m) + "-" + (day < 10 ? "0" + day : day);
+  }
+
   /* ---------- 首页 ---------- */
   function initIndex() {
     var app = document.getElementById("app");
     var cat = "all";
     getJSON("data/index.json").then(function (list) {
+      var today = todayStr();
+      var live = list.filter(function (a) { return !a.date || a.date <= today; });
       function render() {
-        var items = list.filter(function (a) { return cat === "all" || a.category === cat; });
+        var items = live.filter(function (a) { return cat === "all" || a.category === cat; });
         if (!items.length) {
           app.innerHTML = head() + '<div class="empty">这个分类还没有文章</div>' + foot();
           bindHead();
@@ -657,13 +666,17 @@
       function renderVocab() {
         if (!art.vocab || !art.vocab.length) return "";
         var html = '<div class="section"><h3>本篇重点词</h3><div class="vocab">';
-        art.vocab.forEach(function (v) {
+        art.vocab.forEach(function (v, i) {
           var saved = WB.has(v.word);
+          var hasZh = !!v.sentence_zh;
           html += '<div class="v"><div class="top"><span class="word">' + esc(v.word) + "</span>" +
             '<span class="pos">' + esc(v.pos || "") + '</span><span class="ipa">' + esc(v.ipa || "") + "</span>" +
             spkBtn(v.word) + "</div>" +
             '<div class="zh">' + esc(v.zh) + "</div>" +
-            '<div class="sent">' + linkify(v.sentence || "") + "</div>" +
+            '<div class="sent">' + linkify(v.sentence || "") +
+            (hasZh ? '<button class="tr" data-tr="vs' + i + '" title="显示 / 隐藏例句翻译">译</button>' : "") +
+            "</div>" +
+            (hasZh ? '<div class="sent-zh hidden" id="vs' + i + '">' + esc(v.sentence_zh) + "</div>" : "") +
             '<button class="btn" data-add="' + esc(v.word) + '">' + (saved ? "已在生词本" : "加入生词本") + "</button></div>";
         });
         return html + "</div></div>";
@@ -676,7 +689,10 @@
         var right = 0, answered = 0;
         art.quiz.forEach(function (q, i) {
           var pick = saved[i];
-          html += '<div class="q"><div class="qt">' + (i + 1) + ". " + linkify(q.q) + "</div>";
+          html += '<div class="q"><div class="qt">' + (i + 1) + ". " + linkify(q.q) +
+            (q.q_zh ? '<button class="tr" data-tr="qz' + i + '" title="显示 / 隐藏题干翻译">译</button>' : "") +
+            "</div>" +
+            (q.q_zh ? '<div class="qt-zh hidden" id="qz' + i + '">' + esc(q.q_zh) + "</div>" : "");
           q.options.forEach(function (o, j) {
             var cls = "opt";
             if (pick !== undefined) {
@@ -771,6 +787,16 @@
             var v = vocabMap[b.getAttribute("data-add").toLowerCase()];
             if (v) WB.add({ word: v.word, ipa: v.ipa, zh: v.zh, sentence: v.sentence, aid: id });
             render();
+          };
+        });
+        /* 「译」按钮：只切换这一处，不整页重绘，避免打断正在播放的音频 */
+        Array.prototype.forEach.call(app.querySelectorAll(".tr"), function (b) {
+          b.onclick = function (e) {
+            e.stopPropagation();
+            var el = document.getElementById(b.getAttribute("data-tr"));
+            if (!el) return;
+            var hidden = el.classList.toggle("hidden");
+            b.classList.toggle("on", !hidden);
           };
         });
         Array.prototype.forEach.call(app.querySelectorAll(".quiz .opt"), function (b) {

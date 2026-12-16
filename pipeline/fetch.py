@@ -289,12 +289,14 @@ def pick_for_date(cands, day=None, exclude_links=(), force=None):
     return None, None
 
 
-def pick_with_body(day=None, force=None, exclude_links=()):
-    """按轮换表选文，正文按需抓——拿到第一篇合格的就停，不必把候选全抓一遍。"""
+def pick_from(fresh, day=None, force=None, exclude_links=()):
+    """从已抓好的候选里按轮换表选 1 篇，正文按需抓——拿到第一篇合格的就停。
+
+    批量出稿（一次跑 7 天）时先调一次 candidates()，再对每一天调本函数，避免反复抓 RSS。
+    """
     day = day or date.today()
     key = force or WEEK_PLAN[day.weekday()]
     order = [key] + [k for k in FALLBACK if k != key]
-    fresh = candidates()
     for k in order:
         for c in fresh:
             if c["link"] in exclude_links or not _match(c, k):
@@ -306,6 +308,11 @@ def pick_with_body(day=None, force=None, exclude_links=()):
             c["body"], c["words"] = body, n
             return c, k
     return None, None
+
+
+def pick_with_body(day=None, force=None, exclude_links=(), max_age_hours=48, per_source=6):
+    """抓一次 RSS 再选文。max_age_hours 放宽到 168 就是「一次备一周」的批量模式。"""
+    return pick_from(candidates(per_source, max_age_hours), day, force, exclude_links)
 
 
 def published_links():
