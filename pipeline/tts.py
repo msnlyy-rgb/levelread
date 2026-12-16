@@ -1,7 +1,7 @@
 """为文章生成三级朗读音频（微软 edge-tts 神经语音）+ 句子时间表。
 
 - 音色：en-US-AriaNeural（美音女声）
-- 压缩：16 kbps 单声道 AAC（afconvert），单篇三级约 0.5 MB
+- 压缩：32 kbps 单声道 AAC @ 24 kHz（afconvert），单篇三级约 1.2 MB
 - 时间表：取词级时间戳，按前端同样的断句规则对齐到句子，用于精确高亮与点击跳转
 
 产物：
@@ -27,7 +27,12 @@ ART_DIR = os.path.join(BASE, "data", "articles")
 AUDIO_DIR = os.path.join(BASE, "audio")
 
 VOICE = "en-US-AriaNeural"
-BITRATE = 16000
+# 2026-12-16 端端定：16 kbps → 32 kbps，并把采样率钉在 24 kHz。
+# 实测（原 16 kbps 那版）：afconvert 在 16 kbps 下会**自动把采样率砍到 12000 Hz** 并加低通，
+# 高频（齿音 s/f/t/th）能量只剩源 mp3 的 75%，听起来发闷发混。
+# 只把采样率改回 24 kHz 而码率不变毫无改善（74.6%），必须提码率：32 kbps → 90.8%，体积约 1.9 倍。
+BITRATE = 32000
+SAMPLE_RATE = 24000  # 必须显式指定，否则 afconvert 会按码率自动降采样
 
 # 与前端 app.js 的 splitSentences 保持一致，否则句子序号对不上
 ABBR = re.compile(r"\b(Mr|Mrs|Ms|Dr|Prof|Sr|Jr|St|vs|etc|No|Inc|Ltd|Co)\.")
@@ -101,10 +106,15 @@ async def synth(text, out_mp3, timeout=180):
 
 
 def compress(src, dst):
-    """压成 16 kbps 单声道 AAC。没有 afconvert 时直接复制 mp3。"""
+    """压成 32 kbps 单声道 AAC @ 24 kHz。没有 afconvert 时直接复制 mp3。
+
+    `-d aac@24000` 里的采样率必须写死：不写的话 afconvert 会按码率自动降采样
+    （16 kbps 那版就被砍成了 12000 Hz，齿音全没了）。
+    """
     if shutil.which("afconvert"):
         r = subprocess.run(
-            ["afconvert", "-f", "mp4f", "-d", "aac", "-b", str(BITRATE), "-c", "1", src, dst],
+            ["afconvert", "-f", "mp4f", "-d", "aac@%d" % SAMPLE_RATE,
+             "-b", str(BITRATE), "-c", "1", src, dst],
             capture_output=True,
         )
         if r.returncode == 0 and os.path.exists(dst) and os.path.getsize(dst) > 1000:
