@@ -1,5 +1,65 @@
 [
  {
+  "id": "2026-12-20-alabama-s-reading-gains-follow-mississippi-s",
+  "date": "2026-12-20",
+  "title": "Alabama's Reading Gains Follow Mississippi's Path",
+  "title_zh": "阿拉巴马州阅读成绩提升，借鉴密西西比州经验",
+  "summary": "Alabama's fourth-grade reading scores are rising again after years of decline, following policy lessons from Mississippi.",
+  "category": "edu",
+  "sub": "",
+  "source": "Education Next",
+  "words": {
+   "1": 151,
+   "2": 215,
+   "3": 320
+  }
+ },
+ {
+  "id": "2026-12-19-inhibitory-neurons-may-slow-brain-tumor-growth",
+  "date": "2026-12-19",
+  "title": "Inhibitory Neurons May Slow Brain Tumor Growth, Study Finds",
+  "title_zh": "研究发现抑制性神经元可能减缓脑肿瘤生长",
+  "summary": "Researchers at Nagoya City University found that inhibitory neurons can slow glioma growth by suppressing calcium signals in cancer cells.",
+  "category": "psych",
+  "sub": "",
+  "source": "ScienceDaily Mind & Brain",
+  "words": {
+   "1": 132,
+   "2": 271,
+   "3": 310
+  }
+ },
+ {
+  "id": "2026-12-18-russia-and-ukraine-exchange-500-prisoners-each",
+  "date": "2026-12-18",
+  "title": "Russia and Ukraine exchange 500 prisoners each at Belarus border",
+  "title_zh": "俄罗斯与乌克兰在白俄罗斯边境交换各500名囚犯",
+  "summary": "Russia and Ukraine exchanged 500 prisoners of war each at the Belarus border, the first stage of a large swap.",
+  "category": "world",
+  "sub": "",
+  "source": "NPR World",
+  "words": {
+   "1": 126,
+   "2": 270,
+   "3": 483
+  }
+ },
+ {
+  "id": "2026-12-17-three-days-in-denver-a-neighborhood-for",
+  "date": "2026-12-17",
+  "title": "Three Days in Denver: A Neighborhood for Every Mood",
+  "title_zh": "丹佛三日：每个街区都有独特气质",
+  "summary": "A writer spends three days in Denver, staying in different neighborhoods and discovering each one's unique character, food, and style.",
+  "category": "life",
+  "sub": "abroad",
+  "source": "Matador Network",
+  "words": {
+   "1": 121,
+   "2": 199,
+   "3": 395
+  }
+ },
+ {
   "id": "2026-12-16-meta-launches-ai-agent-muse-in-india",
   "date": "2026-12-16",
   "title": "Meta launches AI agent Muse in India after cutting off rivals",

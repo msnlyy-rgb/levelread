@@ -50,7 +50,7 @@ def main():
             print("\n!! %s 没有可选文章，跳过" % day, file=sys.stderr)
             continue
         used.add(c["link"])
-        label = fetch.SUB_CN.get(key, key)
+        label = fetch.SUB_CN.get(key) or fetch.CAT_CN.get(key, key)
         print("\n=== %s（周%d）[%s] %s" % (day, day.weekday() + 1, label, c["title"]), file=sys.stderr)
         print("  来源 %s | 原文 %d 词" % (c["source"], c.get("words", 0)), file=sys.stderr)
         if dry:

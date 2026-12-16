@@ -35,7 +35,7 @@ def main():
     c, key = fetch.pick_with_body(day, force, fetch.published_links())
     if not c:
         sys.exit("没有可选的文章")
-    label = fetch.SUB_CN.get(key, key)
+    label = fetch.SUB_CN.get(key) or fetch.CAT_CN.get(key, key)
     print("选中 [%s] %s" % (label, c["title"]), file=sys.stderr)
     print("  来源 %s | 原文 %d 词 | %s" % (c["source"], c.get("words", 0), c["link"]), file=sys.stderr)
 

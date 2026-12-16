@@ -23,24 +23,25 @@ except ImportError:
 UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
 TIMEOUT = 25
 
-# category: world(国际综合) / tech(科技AI) / football(足球) / china(中国相关) / life(生活)
-# life 类用 sub 细分：tips(生活技巧) / health(健康) / food(美食) / sport(运动) / abroad(海外生活)
-# 全部为国外站点；min_words 可按源放宽正文下限（美食类正文普遍偏短）
+# category: world(国际) / tech(科技) / psych(心理学) / edu(教育) / life(生活)
+# life 类用 sub 细分：health(健康) / sport(运动) / abroad(海外生活)
+# 全部为国外站点；min_words 可按源放宽正文下限
 SOURCES = [
     {"name": "NPR World", "category": "world", "url": "https://feeds.npr.org/1004/rss.xml"},
     {"name": "NPR News", "category": "world", "url": "https://feeds.npr.org/1006/rss.xml"},
     {"name": "TechCrunch", "category": "tech", "url": "https://techcrunch.com/feed/"},
     {"name": "The Verge", "category": "tech", "url": "https://www.theverge.com/rss/index.xml"},
-    {"name": "Football365", "category": "football", "url": "https://www.football365.com/feed"},
-    {"name": "Football Italia", "category": "football", "url": "https://www.football-italia.net/feed"},
-    {"name": "Sixth Tone", "category": "china", "url": "https://www.sixthtone.com/rss"},
-    {"name": "Lifehacker", "category": "life", "sub": "tips", "url": "https://lifehacker.com/feed/rss",
-     "skip_url": ["/entertainment/"]},
     {"name": "NPR Health", "category": "life", "sub": "health", "url": "https://feeds.npr.org/1128/rss.xml"},
-    {"name": "NPR Food", "category": "life", "sub": "food", "url": "https://feeds.npr.org/1053/rss.xml", "min_words": 120},
     {"name": "Runner's World", "category": "life", "sub": "sport", "url": "https://www.runnersworld.com/rss/all.xml/"},
     {"name": "Matador Network", "category": "life", "sub": "abroad", "url": "https://matadornetwork.com/feed/"},
     {"name": "Nomadic Matt", "category": "life", "sub": "abroad", "url": "https://www.nomadicmatt.com/feed/"},
+    {"name": "ScienceDaily Mind & Brain", "category": "psych", "url": "https://www.sciencedaily.com/rss/mind_brain.xml"},
+    {"name": "ScienceDaily Social Psychology", "category": "psych",
+     "url": "https://www.sciencedaily.com/rss/mind_brain/social_psychology.xml"},
+    {"name": "Neuroscience News", "category": "psych", "url": "https://neurosciencenews.com/feed/"},
+    {"name": "NPR Education", "category": "edu", "url": "https://feeds.npr.org/1013/rss.xml"},
+    {"name": "EdSurge", "category": "edu", "url": "https://www.edsurge.com/articles_rss"},
+    {"name": "Education Next", "category": "edu", "url": "https://www.educationnext.org/feed/"},
 ]
 
 MAX_BODY_WORDS = 700   # 超过就截断，控制改写成本，也降低压缩难度
@@ -67,13 +68,24 @@ SKIP_TITLE_ALL = (
 # 生活类不套用——生活类标题几乎都含 tips / recipe / ratings 这些词，套上就抓不到东西了。
 SKIP_TITLE_NEWS = (
     "recipe", "opinion", "column", "letter", "verdict", "fan says", "views:", "podcast",
-    "preview", "predictions", "ratings", "best bets", "tips",
+    "preview", "predictions", "prediction", "ratings", "best bets", "tips",
 )
 
 
 # 生活类额外排除：促销/联盟营销文（学不到地道表达，内容也偏广告）
 PROMO = re.compile(
     r"(\d+\s*%\s*off|\bdeals?\b|\bdiscount\b|\bcoupon\b|\bblack friday\b|\bcyber monday\b|\bgift guide\b|\$\d)",
+    re.I,
+)
+
+# 足球类额外排除：转会八卦/传闻。标题党、事实性弱、套路固定，读不到地道表达。
+# 保留比赛战报、人物访谈、战术/青训分析这类有内容的稿子。
+# （足球题材已下线，源里不再有 football 类目；这段留着以防以后恢复足球源。）
+GOSSIP = re.compile(
+    r"(transfer|january signing|summer signing|hijack|\boffered\b|buyout|"
+    r"responds to|interest amid|amid interest|\bexit\b|top target|relegation prediction|"
+    r"reach(?:es)? decision|priorit|linked with|eyeing|set to sign|wantaway|"
+    r"\bagent\b|contract talks|swap deal|\bsigning\b|make contact|could earn|from sale)",
     re.I,
 )
 
@@ -85,6 +97,8 @@ def skip_title(item):
     if item["category"] != "life" and any(k in t for k in SKIP_TITLE_NEWS):
         return True
     if item["category"] == "life" and PROMO.search(item["title"]):
+        return True
+    if item["category"] == "football" and GOSSIP.search(item["title"]):
         return True
     return False
 
@@ -261,10 +275,14 @@ def collect(with_body=False, per_source=6, max_age_hours=48):
     return fresh
 
 
-# ---------- 每日选文：7 天固定轮换表（周一=0），主类没新稿就用国际/中国补位 ----------
-WEEK_PLAN = {0: "tips", 1: "health", 2: "tech", 3: "food", 4: "sport", 5: "football", 6: "abroad"}
-FALLBACK = ["world", "china"]
+# ---------- 每日选文：7 天固定轮换表（周一=0），主类没新稿就用国际补位 ----------
+# 题材顺序按端端 2026-12-16 定：健康 → 科技 → 运动 → 海外生活 → 国际 → 心理学 → 教育
+# （原「两性」因找不到质量合格的源暂不上；足球 / 中国 / 美食 / 生活技巧 已下线）
+WEEK_PLAN = {0: "health", 1: "tech", 2: "sport", 3: "abroad", 4: "world", 5: "psych", 6: "edu"}
+FALLBACK = ["world"]
+# sub 走 life 大类；psych / edu / tech / world 是平级类目（不在 SUB_CN 里，_match 会按 category 比）
 SUB_CN = {"tips": "生活技巧", "health": "健康", "food": "美食", "sport": "运动", "abroad": "海外生活"}
+CAT_CN = {"world": "国际", "tech": "科技", "psych": "心理学", "edu": "教育"}
 
 
 def _match(c, key):

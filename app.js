@@ -436,9 +436,12 @@
   };
 
   /* ---------- 工具 ---------- */
-  var CN = { tech: "科技", football: "足球", china: "中国", world: "国际", life: "生活" };
-  /* 生活类按子类显示标签 */
+  /* 现行类目：health / tech / sport / abroad / world / psych / edu（后四个为平级 category） */
+  var CN = { tech: "科技", world: "国际", psych: "心理学", edu: "教育", life: "生活" };
+  /* 生活类按子类显示标签；tips / food / football / china 是已下线的老类目，留着让老文章标签不出错 */
   var SUB = { tips: "生活技巧", health: "健康", food: "美食", sport: "运动", abroad: "海外生活" };
+  CN.football = "足球";
+  CN.china = "中国";
   function catLabel(a) { return (a.sub && SUB[a.sub]) || CN[a.category] || a.category || ""; }
   var LEVEL_NOTE = {
     "1": "Level 1 · 常用词、短句，适合轻松起步",
@@ -518,51 +521,38 @@
     return d.getFullYear() + "-" + (m < 10 ? "0" + m : m) + "-" + (day < 10 ? "0" + day : day);
   }
 
-  /* ---------- 首页 ---------- */
+  /* ---------- 首页（不做分类 tab，按日期倒序直接列全部文章） ---------- */
   function initIndex() {
     var app = document.getElementById("app");
-    var cat = "all";
     getJSON("data/index.json").then(function (list) {
       var today = todayStr();
       var live = list.filter(function (a) { return !a.date || a.date <= today; });
-      function render() {
-        var items = live.filter(function (a) { return cat === "all" || a.category === cat; });
-        if (!items.length) {
-          app.innerHTML = head({ guide: true }) + '<div class="empty">这个分类还没有文章</div>' + foot();
-          bindHead();
-          return;
-        }
-        var byDay = {};
-        items.forEach(function (a) { (byDay[a.date] = byDay[a.date] || []).push(a); });
-        var days = Object.keys(byDay).sort().reverse();
-        var html = head({ guide: true }) +
-          '<nav class="tabs">' +
-          [["all", "全部"], ["life", "生活"], ["tech", "科技"], ["football", "足球"], ["china", "中国"], ["world", "国际"]]
-            .map(function (t) {
-              return '<button data-cat="' + t[0] + '" class="' + (cat === t[0] ? "on" : "") + '">' + t[1] + "</button>";
-            }).join("") + "</nav>";
-        days.forEach(function (d) {
-          html += '<div class="day">' + d + "</div>";
-          byDay[d].forEach(function (a) {
-            var w = (a.words && a.words[a.level || "2"]) || 0;
-            html += '<a class="card" href="article.html?id=' + encodeURIComponent(a.id) + '">' +
-              "<h2>" + esc(a.title) + "</h2>" +
-              (a.title_zh ? '<div class="tzh">' + esc(a.title_zh) + "</div>" : "") +
-              "<p>" + esc(a.summary || "") + "</p>" +
-              '<div class="row"><span class="tag">' + catLabel(a) + "</span>" +
-              '<span class="tag">' + esc(a.source || "") + "</span>" +
-              "<span>" + w + " 词 · 约 " + minutes(w) + " 分钟</span>" +
-              (Read.has(a.id) ? '<span class="tag read">已读</span>' : "") +
-              "</div></a>";
-          });
-        });
-        app.innerHTML = html + foot();
+      if (!live.length) {
+        app.innerHTML = head({ guide: true }) + '<div class="empty">还没有内容，先跑一次生成脚本</div>' + foot();
         bindHead();
-        Array.prototype.forEach.call(app.querySelectorAll("nav.tabs button"), function (b) {
-          b.onclick = function () { cat = b.getAttribute("data-cat"); render(); };
-        });
+        return;
       }
-      render();
+      var byDay = {};
+      live.forEach(function (a) { (byDay[a.date] = byDay[a.date] || []).push(a); });
+      var days = Object.keys(byDay).sort().reverse();
+      var html = head({ guide: true });
+      days.forEach(function (d) {
+        html += '<div class="day">' + d + "</div>";
+        byDay[d].forEach(function (a) {
+          var w = (a.words && a.words[a.level || "2"]) || 0;
+          html += '<a class="card" href="article.html?id=' + encodeURIComponent(a.id) + '">' +
+            "<h2>" + esc(a.title) + "</h2>" +
+            (a.title_zh ? '<div class="tzh">' + esc(a.title_zh) + "</div>" : "") +
+            "<p>" + esc(a.summary || "") + "</p>" +
+            '<div class="row"><span class="tag">' + catLabel(a) + "</span>" +
+            '<span class="tag">' + esc(a.source || "") + "</span>" +
+            "<span>" + w + " 词 · 约 " + minutes(w) + " 分钟</span>" +
+            (Read.has(a.id) ? '<span class="tag read">已读</span>' : "") +
+            "</div></a>";
+        });
+      });
+      app.innerHTML = html + foot();
+      bindHead();
     }).catch(function (e) {
       app.innerHTML = head({ guide: true }) + '<div class="empty">还没有内容，先跑一次生成脚本</div>' + foot();
       bindHead();
