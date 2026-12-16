@@ -48,7 +48,8 @@
     auto: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v18"/></svg>',
     play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>',
     pause: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>',
-    speaker: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 010 7"/></svg>'
+    speaker: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 010 7"/></svg>',
+    help: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.3 9.2a2.8 2.8 0 115 1.8c-.8.9-2.1 1.3-2.1 2.9"/><path d="M12 17.3h.01"/></svg>'
   };
 
   var Theme = {
@@ -454,11 +455,22 @@
     });
   }
 
-  function head(title) {
+  /* opts.guide：首页用「说明」按钮占掉「今天读一篇」那一格；
+     有连续阅读记录时，天数仍然显示在按钮左边。 */
+  function head(opts) {
+    var o = opts || {};
     var s = Read.streak();
     var t = Theme.get();
+    var left;
+    if (o.guide) {
+      left = (s ? '<span class="meta">已连续 ' + s + " 天</span>" : "") +
+        '<a class="guide-btn" href="guide.html" title="使用说明">' + ICON.help + "<span>说明</span></a>";
+    } else {
+      /* 其他页面：只有连续天数，没有就不显示（不再出现「今天读一篇」） */
+      left = s ? '<span class="meta">已连续 ' + s + " 天</span>" : "";
+    }
     return '<header class="site"><a class="name" href="index.html">分级新闻<span class="en">LevelRead</span></a>' +
-      '<span class="right"><span class="meta">' + (s ? "已连续 " + s + " 天" : "今天读一篇") + "</span>" +
+      '<span class="right">' + left +
       '<button class="theme-btn" id="themeBtn" title="切换主题">' + Theme.icon(t) +
       "<span>" + THEME_LABEL[t] + "</span></button></span></header>";
   }
@@ -516,14 +528,14 @@
       function render() {
         var items = live.filter(function (a) { return cat === "all" || a.category === cat; });
         if (!items.length) {
-          app.innerHTML = head() + '<div class="empty">这个分类还没有文章</div>' + foot();
+          app.innerHTML = head({ guide: true }) + '<div class="empty">这个分类还没有文章</div>' + foot();
           bindHead();
           return;
         }
         var byDay = {};
         items.forEach(function (a) { (byDay[a.date] = byDay[a.date] || []).push(a); });
         var days = Object.keys(byDay).sort().reverse();
-        var html = head() +
+        var html = head({ guide: true }) +
           '<nav class="tabs">' +
           [["all", "全部"], ["life", "生活"], ["tech", "科技"], ["football", "足球"], ["china", "中国"], ["world", "国际"]]
             .map(function (t) {
@@ -552,7 +564,7 @@
       }
       render();
     }).catch(function (e) {
-      app.innerHTML = head() + '<div class="empty">还没有内容，先跑一次生成脚本</div>' + foot();
+      app.innerHTML = head({ guide: true }) + '<div class="empty">还没有内容，先跑一次生成脚本</div>' + foot();
       bindHead();
       console.error(e);
     });
@@ -971,7 +983,15 @@
     render();
   }
 
-  window.LR = { initIndex: initIndex, initArticle: initArticle, initWordbook: initWordbook };
+  /* ---------- 使用说明页（正文写在 guide.html 里，这里只补页头页脚） ---------- */
+  function initGuide() {
+    var h = document.getElementById("head");
+    var f = document.getElementById("foot");
+    if (h) { h.innerHTML = head(); bindHead(); }
+    if (f) f.innerHTML = foot();
+  }
+
+  window.LR = { initIndex: initIndex, initArticle: initArticle, initWordbook: initWordbook, initGuide: initGuide };
 
   /* 离开页面时停掉朗读和词音 */
   window.addEventListener("pagehide", function () {

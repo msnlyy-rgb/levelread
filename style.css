@@ -111,6 +111,49 @@ header.site .theme-btn {
 }
 header.site .theme-btn:hover { border-color: var(--accent); color: var(--accent-text); }
 header.site .theme-btn svg { width: 13px; height: 13px; flex: none; }
+/* 首页的「说明」按钮：和主题按钮同款胶囊，占掉「今天读一篇」那一格 */
+header.site .guide-btn {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 12px; padding: 4px 10px; border-radius: 999px;
+  border: 1px solid var(--border); background: transparent; color: var(--text-2); cursor: pointer;
+}
+header.site .guide-btn:hover { border-color: var(--accent); color: var(--accent-text); }
+header.site .guide-btn svg { width: 13px; height: 13px; flex: none; }
+
+/* ---------- 使用说明页 ---------- */
+.guide { font-size: 15px; line-height: 1.75; color: var(--text); }
+.guide h1 { font-size: 24px; font-weight: 650; margin: 6px 0 10px; letter-spacing: -.005em; }
+.guide h2 {
+  font-size: 17px; font-weight: 600; margin: 34px 0 12px; padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+.guide p { margin: 0 0 12px; color: var(--text-2); }
+.guide strong { color: var(--text); font-weight: 600; }
+.guide .lead { color: var(--text-2); }
+.guide .url { color: var(--accent-text); font-weight: 600; }
+.guide ul, .guide ol { margin: 0 0 12px; padding-left: 20px; color: var(--text-2); }
+.guide li { margin-bottom: 6px; }
+.guide code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13px; padding: 1px 6px; border-radius: 6px;
+  background: var(--muted); color: var(--text);
+}
+.guide table {
+  width: 100%; border-collapse: collapse; margin: 0 0 14px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  overflow: hidden; font-size: 14px;
+}
+.guide th, .guide td { text-align: left; padding: 9px 14px; border-bottom: 1px solid var(--border); }
+.guide th { font-size: 12px; font-weight: 600; color: var(--text-3); }
+.guide tr:last-child td { border-bottom: 0; }
+.guide td { color: var(--text-2); }
+.guide .tip {
+  margin: 0 0 14px; padding: 10px 14px; border-radius: var(--radius);
+  background: var(--surface); border-left: 3px solid var(--accent); color: var(--text-2);
+}
+.guide .qa { margin: 0 0 14px; }
+.guide .back { margin-top: 28px; font-size: 14px; }
+.guide .back a { color: var(--accent-text); }
 
 nav.tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
 nav.tabs button {
