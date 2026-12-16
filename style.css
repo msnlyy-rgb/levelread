@@ -22,6 +22,9 @@
   --neon-ring-soft: 0 0 8px rgba(29, 185, 84, .28);
   --neon-anim: neon-breath 2.6s ease-in-out infinite;
   --name-anim: neon-flicker 13s linear infinite, neon-shimmer 5.9s ease-in-out infinite;
+  /* 吸顶页头：毛玻璃底 + 滚动后的淡阴影（2026-12-16 端端定） */
+  --bg-glass: rgba(255, 255, 255, .82);
+  --head-shadow: rgba(0, 0, 0, .14);
   --radius: 10px;
   --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
   --serif: "Iowan Old Style", "Palatino Linotype", Georgia, "Songti SC", serif;
@@ -54,6 +57,8 @@
     --neon-ring-soft: 0 0 8px rgba(30, 215, 96, .28);
     --neon-anim: neon-breath 2.6s ease-in-out infinite;
     --name-anim: neon-flicker 13s linear infinite, neon-shimmer 5.9s ease-in-out infinite;
+    --bg-glass: rgba(28, 26, 23, .82);
+    --head-shadow: rgba(0, 0, 0, .55);
   }
 }
 
@@ -80,6 +85,8 @@
   --neon-ring-soft: 0 0 8px rgba(30, 215, 96, .28);
   --neon-anim: neon-breath 2.6s ease-in-out infinite;
   --name-anim: neon-flicker 13s linear infinite, neon-shimmer 5.9s ease-in-out infinite;
+  --bg-glass: rgba(28, 26, 23, .82);
+  --head-shadow: rgba(0, 0, 0, .55);
 }
 
 * { box-sizing: border-box; }
@@ -100,9 +107,34 @@ a { color: inherit; text-decoration: none; }
 
 .wrap { max-width: 720px; margin: 0 auto; padding: 20px 18px 72px; }
 
+/* 页头：整条吸顶常驻（2026-12-16 端端定）。原来的 border-bottom 横线已去掉，
+   层次改由「毛玻璃底 + 滚动后淡阴影」承担。
+   - sticky 只在父容器范围内活动：首页/文章页/生词本的父容器是 .wrap（整页高），没问题；
+     说明页的页头被包在 <div id="head"> 里，所以下面把 #head 设成 display: contents，
+     让页头的包含块回到 .wrap，否则说明页吸不住。
+   - margin 0 -18px + padding 0 18px：抵消 .wrap 的左右内边距，让毛玻璃底铺满整条。 */
 header.site {
   display: flex; align-items: center; justify-content: space-between;
-  gap: 12px; padding: 6px 0 18px; border-bottom: 1px solid var(--border); margin-bottom: 20px;
+  gap: 12px; margin: 0 -18px 20px; padding: 12px 18px 14px;
+  position: sticky; top: 0; z-index: 30;
+  background: var(--bg-glass);
+  -webkit-backdrop-filter: blur(12px) saturate(1.4);
+  backdrop-filter: blur(12px) saturate(1.4);
+}
+/* 说明页：让 #head 不参与布局，页头直接挂在 .wrap 下，吸顶才生效 */
+#head { display: contents; }
+
+/* 滚动后才出现的淡阴影：纯 CSS 滚动驱动动画，零 JS。
+   不支持的浏览器（animation-timeline 未实现）整段跳过 → 没有阴影，但吸顶和毛玻璃照常。 */
+@supports (animation-timeline: scroll()) {
+  header.site {
+    animation: head-shadow linear both;
+    animation-timeline: scroll(root);
+  }
+}
+@keyframes head-shadow {
+  from { box-shadow: 0 8px 24px -14px transparent; }
+  to { box-shadow: 0 8px 24px -14px var(--head-shadow); }
 }
 /* 站名：霓虹灯管字。圆体笔画圆，接近灯管；不要底板和边框，只留发光 */
 header.site .name {
