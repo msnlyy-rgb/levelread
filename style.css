@@ -292,6 +292,8 @@ nav.tabs button.on { background: var(--accent-soft); color: var(--accent-text); 
 .w { cursor: pointer; border-radius: 3px; }
 .w:hover { background: var(--accent-soft); }
 .w.saved { border-bottom: 2px solid var(--accent); }
+/* 正在看释义的那个单词：卡片跟着它走，所以要一眼看出卡片属于谁（2026-12-16 端端定） */
+.w.on { background: var(--accent-soft); box-shadow: 0 0 0 1px var(--accent); }
 .article-head h1 .w:hover { background: var(--accent-soft); }
 /* 中文标题：字号与英文标题一致，字重不加粗（常规），颜色降一档（85% 不透明度） */
 .title-zh { font-size: 24px; font-weight: 400; color: var(--text); opacity: .85; margin: 0 0 20px; line-height: 1.35; letter-spacing: .02em; }
@@ -348,6 +350,7 @@ nav.tabs button.on { background: var(--accent-soft); color: var(--accent-text); 
 .quiz .exp { font-size: 13px; color: var(--text-2); margin-top: 8px; }
 .quiz .score { font-size: 13px; color: var(--text-2); margin-top: 6px; }
 
+/* 释义卡片：手机端（≤520px）是贴底的横条；桌面端跟着被点的单词走，见下方媒体查询 */
 .pop {
   position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 20;
   background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
@@ -362,6 +365,25 @@ nav.tabs button.on { background: var(--accent-soft); color: var(--accent-text); 
 .pop .acts button { font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border); background: transparent; color: var(--text); cursor: pointer; }
 .pop .acts .primary { background: var(--accent); color: var(--on-accent); border-color: transparent; }
 .pop .x { position: absolute; top: 10px; right: 12px; font-size: 18px; color: var(--text-3); cursor: pointer; background: none; border: 0; }
+
+/* 桌面端：卡片贴着单词右侧弹出（left / top 由 app.js 的 placePop 按单词位置算好）。
+   用 absolute + 文档坐标，滚动页面时卡片跟着单词一起走；z-index 20 低于吸顶页头（30），
+   卡片滚到页头下面会被盖住，这是对的。 */
+@media (min-width: 521px) {
+  .pop {
+    position: absolute; left: auto; right: auto; top: auto; bottom: auto;
+    width: 280px; max-width: none; margin: 0;
+    padding: 12px 14px; border-radius: 12px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .2);
+    animation: pop-in .14s ease-out;
+  }
+  .pop .word { font-size: 17px; }
+  .pop .zh { margin: 6px 0 10px; }
+}
+@keyframes pop-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
 
 .empty { color: var(--text-3); font-size: 14px; padding: 30px 0; text-align: center; }
 
@@ -483,7 +505,8 @@ header.site .name .neon { animation: var(--name-anim); }
 @media (prefers-reduced-motion: reduce) {
   header.site .name .neon,
   .levels button.on,
-  .reader .play:not(:disabled) { animation: none; }
+  .reader .play:not(:disabled),
+  .pop { animation: none; }
 }
 
 /* ---------- 主题切换：以按钮为圆心向外扩散的圆形揭示（2026-12-16 端端定，照搬 liduanduan 博客） ----------

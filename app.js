@@ -887,7 +887,7 @@
             e.stopPropagation();
             if (player.state.playing && !player.state.paused) player.pause();
             var info = lookup(s.textContent) || { word: s.textContent, ipa: "", zh: "" };
-            popup(info, id, render);
+            popup(info, id, render, s);
           };
         });
 
@@ -901,9 +901,42 @@
     });
   }
 
-  function popup(info, aid, onChange) {
-    var old = document.querySelector(".pop");
-    if (old) old.remove();
+  /* ---------- 单词释义卡片（2026-12-16 端端定：卡片要跟着单词走，不要贴底） ----------
+     桌面端（>520px）：卡片贴着被点单词的右侧弹出；单词在行尾、右侧放不下就翻到左侧。
+       用 absolute + 文档坐标，滚动页面时卡片跟着单词一起走，不会错位。
+     手机端（≤520px）：保留原来的底部横条 —— 屏幕放不下 280px 的卡片，
+       而且手指没有「光标移动」这回事，底部在拇指区反而好按。 */
+  var POP_MOBILE = 520;
+  var popClose = null;
+
+  function closePop() { if (popClose) popClose(); }
+
+  function placePop(el, anchor) {
+    if (!anchor || window.innerWidth <= POP_MOBILE) return;  /* 手机端走 CSS 里的底部横条 */
+    var r = anchor.getBoundingClientRect();
+    var W = el.offsetWidth, H = el.offsetHeight;
+    var sx = window.pageXOffset || document.documentElement.scrollLeft || 0;
+    var sy = window.pageYOffset || document.documentElement.scrollTop || 0;
+    var GAP = 10, EDGE = 8, HEAD = 72;   /* HEAD ≈ 吸顶页头高度，卡片不钻到页头底下 */
+    var vw = window.innerWidth, vh = window.innerHeight;
+
+    var left = r.right + GAP;
+    if (left + W > sx + vw - EDGE) {
+      left = r.left - GAP - W;                          /* 行尾放不下 → 翻到单词左侧 */
+      if (left < sx + EDGE) left = sx + vw - W - EDGE;  /* 左侧也放不下（窗口太窄）→ 贴视口右缘 */
+      if (left < sx + EDGE) left = sx + EDGE;
+    }
+    var top = r.top + sy - 6;                           /* 顶部与单词对齐，略高 6px 更贴 */
+    if (top < sy + HEAD) top = sy + HEAD;               /* 不钻到吸顶页头下面 */
+    if (top + H > sy + vh - EDGE) top = sy + vh - H - EDGE;  /* 不掉出视口底部，否则按钮点不到 */
+    if (top < sy + EDGE) top = sy + EDGE;
+
+    el.style.left = Math.round(left) + "px";
+    el.style.top = Math.round(top) + "px";
+  }
+
+  function popup(info, aid, onChange, anchor) {
+    closePop();
     var el = document.createElement("div");
     el.className = "pop";
     el.innerHTML = '<button class="x" aria-label="关闭">×</button>' +
@@ -913,12 +946,42 @@
       '<div class="acts"><button class="primary" id="popAdd">' +
       (WB.has(info.word) ? "已在生词本" : "加入生词本") + '</button></div>';
     document.body.appendChild(el);
-    el.querySelector(".x").onclick = function () { el.remove(); };
+    if (anchor) anchor.classList.add("on");
+
+    var closed = false;
+    function close() {
+      if (closed) return;
+      closed = true;
+      document.removeEventListener("click", outside, true);
+      document.removeEventListener("keydown", onKey, true);
+      window.removeEventListener("resize", close);
+      if (anchor) anchor.classList.remove("on");
+      if (el.parentNode) el.parentNode.removeChild(el);
+      if (popClose === close) popClose = null;
+    }
+    /* 点卡片外的空白处关闭：跟随式卡片会盖住同一行右侧的正文，必须能随手关掉。
+       捕获阶段监听，卡片内部的 stopPropagation 挡不住；点在卡片内则不关。
+       点另一个单词时，这里先关旧卡片，随后那个单词的 onclick 再开新的。 */
+    function outside(e) { if (!el.contains(e.target)) close(); }
+    function onKey(e) { if (e.key === "Escape") close(); }
+    popClose = close;
+
+    placePop(el, anchor);
+
+    /* 延后一拍再挂监听：否则本次点击会立刻把刚开的卡片关掉 */
+    setTimeout(function () {
+      if (closed) return;
+      document.addEventListener("click", outside, true);
+      document.addEventListener("keydown", onKey, true);
+      window.addEventListener("resize", close);
+    }, 0);
+
+    el.querySelector(".x").onclick = close;
     var say = el.querySelector("[data-say]");
     if (say) say.onclick = function (e) { e.stopPropagation(); WordAudio.play(info.word); };
     el.querySelector("#popAdd").onclick = function () {
       WB.add({ word: info.word, ipa: info.ipa, zh: info.zh, sentence: "", aid: aid });
-      el.remove();
+      close();
       onChange();
     };
   }
