@@ -70,14 +70,59 @@
       if (t === "light" || t === "dark") root.setAttribute("data-theme", t);
       else root.removeAttribute("data-theme");
     },
-    cycle: function () {
-      var t = THEME_NEXT[this.get()];
+    /* 落盘 + 上屏合成一步，供视图过渡在回调里调用（回调必须是同步改 DOM） */
+    set: function (t) {
       set(LS.theme, t);
       this.apply(t);
       return t;
     },
+    cycle: function () {
+      return this.set(THEME_NEXT[this.get()]);
+    },
+    /* 实际生效的外观：auto 跟随系统。用来判断切换前后画面是否真的变了 */
+    resolved: function (t) {
+      if (t === "light" || t === "dark") return t;
+      return window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+    },
     icon: function (t) { return t === "light" ? ICON.sun : t === "dark" ? ICON.moon : ICON.auto; }
   };
+
+  /* 主题切换的圆形揭示（2026-12-16 端端定，照搬 liduanduan 博客的做法）：
+     以主题按钮为圆心，新主题向外扩散成一个圆，直到盖住整页。
+     不支持 View Transitions、开了「减少动态效果」、或拿不到按钮位置时，直接切，不播动画。 */
+  function revealTheme(btn, apply) {
+    var doc = document;
+    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!doc.startViewTransition || !btn || reduce) { apply(); return; }
+
+    /* 圆心 = 按钮中心；半径取到屏幕最远角，保证圆能盖满整页 */
+    var rect = btn.getBoundingClientRect();
+    var cx = rect.left + rect.width / 2;
+    var cy = rect.top + rect.height / 2;
+    var radius = Math.hypot(
+      Math.max(cx, window.innerWidth - cx),
+      Math.max(cy, window.innerHeight - cy)
+    );
+
+    var tr;
+    try { tr = doc.startViewTransition(apply); } catch (e) { apply(); return; }
+
+    tr.ready.then(function () {
+      doc.documentElement.animate(
+        {
+          clipPath: [
+            "circle(0px at " + cx + "px " + cy + "px)",
+            "circle(" + radius + "px at " + cx + "px " + cy + "px)"
+          ]
+        },
+        {
+          duration: 620,
+          easing: "cubic-bezier(0.33, 0, 0.2, 1)",
+          pseudoElement: "::view-transition-new(root)"
+        }
+      );
+    }).catch(function () { /* 过渡被中断时忽略 */ });
+  }
   Theme.migrate();
   Theme.apply(Theme.get());
 
@@ -482,9 +527,17 @@
     var b = document.getElementById("themeBtn");
     if (!b) return;
     b.onclick = function () {
-      Theme.cycle();
-      var t = Theme.get();
-      b.innerHTML = Theme.icon(t) + "<span>" + THEME_LABEL[t] + "</span>";
+      var cur = Theme.get();
+      var next = THEME_NEXT[cur];
+      /* 图标和文案也要在回调里一起改，新快照里才是新状态的按钮 */
+      var apply = function () {
+        Theme.set(next);
+        b.innerHTML = Theme.icon(next) + "<span>" + THEME_LABEL[next] + "</span>";
+      };
+      /* 切换前后外观一致时（比如深色 → 跟随系统，而系统本来就是深色）不播动画，
+         否则会扫出一个「颜色没变」的圆，看着像卡了一下。 */
+      if (Theme.resolved(cur) === Theme.resolved(next)) { apply(); return; }
+      revealTheme(b, apply);
     };
   }
 

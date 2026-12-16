@@ -485,3 +485,15 @@ header.site .name .neon { animation: var(--name-anim); }
   .levels button.on,
   .reader .play:not(:disabled) { animation: none; }
 }
+
+/* ---------- 主题切换：以按钮为圆心向外扩散的圆形揭示（2026-12-16 端端定，照搬 liduanduan 博客） ----------
+   关掉默认的整页淡入淡出，只保留 app.js 里 clip-path 的圆形动画；
+   新快照压在旧快照上面，圆扫到哪里，新主题就亮到哪里。 */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) { z-index: 1; }
+::view-transition-new(root) { z-index: 2; }
