@@ -11,6 +11,8 @@
   --accent-text: #0e5c2e;   /* 文字用：原绿在白底只有 2.6:1，小字发虚 */
   --accent-soft: #d9f5e3;
   --on-accent: #000000;     /* 绿底上的字：Spotify 用黑字 */
+  --neon-core: #1db954;     /* 站名灯芯：浅色底上用绿字才看得见 */
+  --neon-glow: rgba(29, 185, 84, .45);
   --warn: #b4532f;
   --ok: #1aa34a;
   --wrong-bg: #fbeae4;
@@ -33,6 +35,8 @@
     --accent-text: #1ed760;
     --accent-soft: #0a4020;
     --on-accent: #000000;
+    --neon-core: #f2fff7;     /* 深色底上用近白灯芯，霓虹感最强 */
+    --neon-glow: rgba(30, 215, 96, .95);
     --warn: #e08b6a;
     --ok: #1ed760;
     --wrong-bg: #3a2620;
@@ -51,6 +55,8 @@
   --accent-text: #1ed760;
   --accent-soft: #0a4020;
   --on-accent: #000000;
+  --neon-core: #f2fff7;
+  --neon-glow: rgba(30, 215, 96, .95);
   --warn: #e08b6a;
   --ok: #1ed760;
   --wrong-bg: #3a2620;
@@ -78,21 +84,23 @@ header.site {
   display: flex; align-items: center; justify-content: space-between;
   gap: 12px; padding: 6px 0 18px; border-bottom: 1px solid var(--border); margin-bottom: 20px;
 }
-/* 站名做成一块霓虹灯牌：深色底板 + 绿色灯芯 + 多层外发光 */
+/* 站名：霓虹灯管字。圆体笔画圆，接近灯管；不要底板和边框，只留发光 */
 header.site .name {
-  font-size: 24px; font-weight: 700; letter-spacing: .08em; line-height: 1.2;
-  padding: 8px 18px; border-radius: 12px;
-  background: #121212;
-  color: #f2fff7;
+  display: inline-flex; align-items: baseline; gap: 12px;
+  font-family: "Yuanti SC", "圆体-简", "STYuanti-SC-Regular", "YouYuan", "幼圆", var(--sans);
+  font-size: 27px; font-weight: 700; letter-spacing: .1em; line-height: 1.2;
+  color: var(--neon-core);
   text-shadow:
-    0 0 2px #1ed760,
-    0 0 8px #1ed760,
-    0 0 18px rgba(29, 185, 84, .9),
-    0 0 36px rgba(29, 185, 84, .55);
-  box-shadow:
-    0 0 0 1px rgba(29, 185, 84, .6),
-    0 0 16px rgba(29, 185, 84, .45),
-    inset 0 0 14px rgba(29, 185, 84, .22);
+    0 0 2px var(--neon-glow),
+    0 0 8px var(--neon-glow),
+    0 0 18px var(--neon-glow),
+    0 0 34px var(--neon-glow);
+}
+header.site .name .en {
+  font-family: var(--sans);
+  font-size: 13px; font-weight: 600; letter-spacing: .06em;
+  color: var(--text-3);
+  text-shadow: none;
 }
 header.site .right { display: flex; align-items: center; gap: 10px; }
 header.site .meta { font-size: 13px; color: var(--text-2); }

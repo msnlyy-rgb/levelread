@@ -446,7 +446,7 @@
   function head(title) {
     var s = Read.streak();
     var t = Theme.get();
-    return '<header class="site"><a class="name" href="index.html">分级新闻</a>' +
+    return '<header class="site"><a class="name" href="index.html">分级新闻<span class="en">LevelRead</span></a>' +
       '<span class="right"><span class="meta">' + (s ? "已连续 " + s + " 天" : "今天读一篇") + "</span>" +
       '<button class="theme-btn" id="themeBtn" title="切换主题">' + Theme.icon(t) +
       "<span>" + THEME_LABEL[t] + "</span></button></span></header>";
