@@ -564,7 +564,7 @@
 
   function foot() {
     return '<footer class="site"><a href="index.html">首页</a><a href="wordbook.html">生词本</a>' +
-      '<span>内容由 AI 自动改写，事实以原文为准</span></footer>';
+      '<span>内容由 AI 自动改写，事实以原文为准；配图为 AI 生成</span></footer>';
   }
 
   /* 本地日期 YYYY-MM-DD。站点一次备好一周的文章，首页只放行 date <= 今天的 */
@@ -589,11 +589,19 @@
       live.forEach(function (a) { (byDay[a.date] = byDay[a.date] || []).push(a); });
       var days = Object.keys(byDay).sort().reverse();
       var html = head({ guide: true });
+      var coverCount = 0;
       days.forEach(function (d) {
         html += '<div class="day">' + d + "</div>";
         byDay[d].forEach(function (a) {
           var w = (a.words && a.words[a.level || "2"]) || 0;
-          html += '<a class="card" href="article.html?id=' + encodeURIComponent(a.id) + '">' +
+          /* 首屏第一张图要抢优先级，其余懒加载；没有 image 字段的老文章不出图 */
+          var cover = "";
+          if (a.image) {
+            cover = '<img class="cover" src="' + esc(a.image) + '" alt="' + esc(a.title_zh || a.title) + '"' +
+              (coverCount++ === 0 ? ' fetchpriority="high"' : ' loading="lazy"') + ' decoding="async">';
+          }
+          html += '<a class="card' + (a.image ? " has-cover" : "") + '" href="article.html?id=' + encodeURIComponent(a.id) + '">' +
+            cover +
             "<h2>" + esc(a.title) + "</h2>" +
             (a.title_zh ? '<div class="tzh">' + esc(a.title_zh) + "</div>" : "") +
             "<p>" + esc(a.summary || "") + "</p>" +
@@ -781,6 +789,7 @@
       function render() {
         var w = art.levels[level].body.split(/\s+/).length;
         var html = head() +
+          (art.image ? '<img class="hero" src="' + esc(art.image) + '" alt="' + esc(art.title_zh || art.title) + '" fetchpriority="high" decoding="async">' : "") +
           '<div class="article-head"><h1>' + linkify(art.title) + "</h1>" +
           (art.title_zh ? '<div class="title-zh">' + esc(art.title_zh) + "</div>" : "") +
           '<div class="sub"><span>' + catLabel(art) + "</span>" +

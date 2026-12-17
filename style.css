@@ -16,6 +16,7 @@
   --warn: #b4532f;
   --ok: #1aa34a;
   --wrong-bg: #fbeae4;
+  --img-filter: none;        /* 配图亮度：浅色原样 */
   /* 霓虹光晕 + 动效（2026-12-16 端端定：浅色与深色完全一致，都要光晕、都要闪） */
   --neon-ring: 0 0 0 1px rgba(29, 185, 84, .55), 0 0 10px rgba(29, 185, 84, .4), 0 0 22px rgba(29, 185, 84, .22);
   --neon-ring-hi: 0 0 0 1px rgba(29, 185, 84, .8), 0 0 16px rgba(29, 185, 84, .6), 0 0 34px rgba(29, 185, 84, .36);
@@ -51,6 +52,7 @@
     --warn: #e08b6a;
     --ok: #1ed760;
     --wrong-bg: #3a2a22;
+    --img-filter: brightness(.9);   /* 配图是米色底，暖深色页面上会刺眼，压暗一档 */
     /* 霓虹光晕 + 动效：站名坏灯闪烁、选中态呼吸 */
     --neon-ring: 0 0 0 1px rgba(30, 215, 96, .55), 0 0 10px rgba(30, 215, 96, .55), 0 0 22px rgba(30, 215, 96, .28);
     --neon-ring-hi: 0 0 0 1px rgba(30, 215, 96, .8), 0 0 16px rgba(30, 215, 96, .8), 0 0 34px rgba(30, 215, 96, .45);
@@ -80,6 +82,7 @@
   --warn: #e08b6a;
   --ok: #1ed760;
   --wrong-bg: #3a2a22;
+  --img-filter: brightness(.9);
   --neon-ring: 0 0 0 1px rgba(30, 215, 96, .55), 0 0 10px rgba(30, 215, 96, .55), 0 0 22px rgba(30, 215, 96, .28);
   --neon-ring-hi: 0 0 0 1px rgba(30, 215, 96, .8), 0 0 16px rgba(30, 215, 96, .8), 0 0 34px rgba(30, 215, 96, .45);
   --neon-ring-soft: 0 0 8px rgba(30, 215, 96, .28);
@@ -237,6 +240,20 @@ nav.tabs button.on { background: var(--accent-soft); color: var(--accent-text); 
 .card h2 { margin: 0 0 10px; font-size: 17px; font-weight: 600; line-height: 1.45; letter-spacing: -.005em; }
 .card p { margin: 0 0 14px; font-size: 14px; color: var(--text-2); line-height: 1.6; }
 .card .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 12px; color: var(--text-3); }
+
+/* ---------- 配图（2026-12-17 端端定：首页通栏大图 + 文章页头图） ----------
+   图容器写死 aspect-ratio，加载完不会把下面的文字顶下去（防 CLS）；
+   没有 image 字段的老文章不出图，卡片保持原来的纯文字样子。 */
+.card.has-cover { padding: 0; overflow: hidden; }
+.card .cover, .hero {
+  display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover;
+  background: var(--muted); filter: var(--img-filter);
+}
+.card.has-cover > :not(.cover) { margin-left: 18px; margin-right: 18px; }
+.card.has-cover > h2 { margin-top: 16px; }
+.card.has-cover > .row { margin-bottom: 16px; }
+.hero { border-radius: var(--radius); margin: 4px 0 18px; }
+
 .tag { padding: 2px 8px; border-radius: 999px; background: var(--muted); color: var(--text-2); }
 .tag.read { background: var(--accent-soft); color: var(--accent-text); }
 
