@@ -589,19 +589,18 @@
       live.forEach(function (a) { (byDay[a.date] = byDay[a.date] || []).push(a); });
       var days = Object.keys(byDay).sort().reverse();
       var html = head({ guide: true });
-      var coverCount = 0;
+      var seq = 0;
       days.forEach(function (d) {
         html += '<div class="day">' + d + "</div>";
         byDay[d].forEach(function (a) {
           var w = (a.words && a.words[a.level || "2"]) || 0;
-          /* 首屏第一张图要抢优先级，其余懒加载；没有 image 字段的老文章不出图 */
-          var cover = "";
-          if (a.image) {
-            cover = '<img class="cover" src="' + esc(a.image) + '" alt="' + esc(a.title_zh || a.title) + '"' +
-              (coverCount++ === 0 ? ' fetchpriority="high"' : ' loading="lazy"') + ' decoding="async">';
-          }
-          html += '<a class="card' + (a.image ? " has-cover" : "") + '" href="article.html?id=' + encodeURIComponent(a.id) + '">' +
-            cover +
+          /* 2026-12-17 端端定：首页不配图，纯排版造视觉中心 = 大号序号 + 头条放大。
+             序号全局连续（01、02…），头条（最新一天的第一篇）标题与序号都放大。 */
+          seq++;
+          var lead = seq === 1;
+          html += '<a class="card' + (lead ? " lead" : "") + '" href="article.html?id=' + encodeURIComponent(a.id) + '">' +
+            '<span class="num">' + (seq < 10 ? "0" + seq : seq) + "</span>" +
+            '<div class="cbody">' +
             "<h2>" + esc(a.title) + "</h2>" +
             (a.title_zh ? '<div class="tzh">' + esc(a.title_zh) + "</div>" : "") +
             "<p>" + esc(a.summary || "") + "</p>" +
@@ -609,7 +608,7 @@
             '<span class="tag">' + esc(a.source || "") + "</span>" +
             "<span>" + w + " 词 · 约 " + minutes(w) + " 分钟</span>" +
             (Read.has(a.id) ? '<span class="tag read">已读</span>' : "") +
-            "</div></a>";
+            "</div></div></a>";
         });
       });
       app.innerHTML = html + foot();

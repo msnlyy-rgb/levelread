@@ -17,6 +17,7 @@
   --ok: #1aa34a;
   --wrong-bg: #fbeae4;
   --img-filter: none;        /* 配图亮度：浅色原样 */
+  --num: #17a84f;            /* 序号色：与站名灯芯同色（2026-12-17 端端定：浅色要纯净绿，不要墨绿） */
   /* 霓虹光晕 + 动效（2026-12-16 端端定：浅色与深色完全一致，都要光晕、都要闪） */
   --neon-ring: 0 0 0 1px rgba(29, 185, 84, .55), 0 0 10px rgba(29, 185, 84, .4), 0 0 22px rgba(29, 185, 84, .22);
   --neon-ring-hi: 0 0 0 1px rgba(29, 185, 84, .8), 0 0 16px rgba(29, 185, 84, .6), 0 0 34px rgba(29, 185, 84, .36);
@@ -53,6 +54,7 @@
     --ok: #1ed760;
     --wrong-bg: #3a2a22;
     --img-filter: brightness(.9);   /* 配图是米色底，暖深色页面上会刺眼，压暗一档 */
+    --num: #1ed760;
     /* 霓虹光晕 + 动效：站名坏灯闪烁、选中态呼吸 */
     --neon-ring: 0 0 0 1px rgba(30, 215, 96, .55), 0 0 10px rgba(30, 215, 96, .55), 0 0 22px rgba(30, 215, 96, .28);
     --neon-ring-hi: 0 0 0 1px rgba(30, 215, 96, .8), 0 0 16px rgba(30, 215, 96, .8), 0 0 34px rgba(30, 215, 96, .45);
@@ -83,6 +85,7 @@
   --ok: #1ed760;
   --wrong-bg: #3a2a22;
   --img-filter: brightness(.9);
+  --num: #1ed760;
   --neon-ring: 0 0 0 1px rgba(30, 215, 96, .55), 0 0 10px rgba(30, 215, 96, .55), 0 0 22px rgba(30, 215, 96, .28);
   --neon-ring-hi: 0 0 0 1px rgba(30, 215, 96, .8), 0 0 16px rgba(30, 215, 96, .8), 0 0 34px rgba(30, 215, 96, .45);
   --neon-ring-soft: 0 0 8px rgba(30, 215, 96, .28);
@@ -232,27 +235,43 @@ nav.tabs button.on { background: var(--accent-soft); color: var(--accent-text); 
 }
 
 .card {
-  display: block; background: var(--surface); border: 1px solid var(--border);
+  display: flex; gap: 16px; align-items: flex-start;
+  background: var(--surface); border: 1px solid var(--border);
   border-radius: var(--radius); padding: 16px 18px; margin-bottom: 12px;
 }
 .card:hover { border-color: var(--accent); }
+/* 序号列：固定宽度，所有卡片的标题左边缘对齐，扫读时有一条整齐的线 */
+.card .num {
+  flex: none; width: 48px; font-size: 26px; font-weight: 500; line-height: 1.15;
+  color: var(--num); opacity: .5; font-variant-numeric: tabular-nums; letter-spacing: -.02em;
+}
+.card .cbody { min-width: 0; flex: 1; }
+.card:hover .num { opacity: .8; }
 /* 间距规则：同组（英文↔中文标题）要近，跨组（标题↔摘要/信息行）要远，一眼能看出分组 */
-.card h2 { margin: 0 0 10px; font-size: 17px; font-weight: 600; line-height: 1.45; letter-spacing: -.005em; }
-.card p { margin: 0 0 14px; font-size: 14px; color: var(--text-2); line-height: 1.6; }
+.card h2 { margin: 0 0 10px; font-size: 16px; font-weight: 600; line-height: 1.45; letter-spacing: -.005em; }
+.card p {
+  margin: 0 0 14px; font-size: 14px; color: var(--text-2); line-height: 1.6;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
 .card .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 12px; color: var(--text-3); }
 
-/* ---------- 配图（2026-12-17 端端定：首页通栏大图 + 文章页头图） ----------
-   图容器写死 aspect-ratio，加载完不会把下面的文字顶下去（防 CLS）；
-   没有 image 字段的老文章不出图，卡片保持原来的纯文字样子。 */
-.card.has-cover { padding: 0; overflow: hidden; }
-.card .cover, .hero {
-  display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover;
+/* 头条（最新一天的第一篇）：序号和标题都放大，摘要放开到三行 —— 纯排版造视觉中心。
+   左右内边距与普通卡片一致，保证所有标题左边缘严格对齐成一条线。 */
+.card.lead { padding: 20px 18px; }
+.card.lead .num { font-size: 38px; opacity: 1; }
+.card.lead h2 { font-size: 22px; font-weight: 650; line-height: 1.35; }
+.card.lead .tzh { font-size: 19px; }
+.card.lead p { font-size: 15px; -webkit-line-clamp: 3; }
+
+/* ---------- 配图（2026-12-17 端端定：首页不配图，配图只放文章内页 banner） ----------
+   源图 1200×686（16:9），用 aspect-ratio + object-fit 裁成 3.5:1 的横条（高度约减半），
+   居中裁切九张图的主体都保得住；写死比例，加载完不会把下面的文字顶下去（防 CLS）。
+   没有 image 字段的老文章不出图，页面保持纯文字。 */
+.hero {
+  display: block; width: 100%; aspect-ratio: 3.5 / 1; object-fit: cover; object-position: 50% 50%;
   background: var(--muted); filter: var(--img-filter);
+  border-radius: var(--radius); margin: 4px 0 18px;
 }
-.card.has-cover > :not(.cover) { margin-left: 18px; margin-right: 18px; }
-.card.has-cover > h2 { margin-top: 16px; }
-.card.has-cover > .row { margin-bottom: 16px; }
-.hero { border-radius: var(--radius); margin: 4px 0 18px; }
 
 .tag { padding: 2px 8px; border-radius: 999px; background: var(--muted); color: var(--text-2); }
 .tag.read { background: var(--accent-soft); color: var(--accent-text); }
@@ -326,7 +345,7 @@ nav.tabs button.on { background: var(--accent-soft); color: var(--accent-text); 
 .article-head h1 .w:hover { background: var(--accent-soft); }
 /* 中文标题：字号与英文标题一致，字重不加粗（常规），颜色降一档（85% 不透明度） */
 .title-zh { font-size: 24px; font-weight: 400; color: var(--text); opacity: .85; margin: 0 0 20px; line-height: 1.35; letter-spacing: .02em; }
-.card .tzh { font-size: 17px; font-weight: 400; color: var(--text); opacity: .85; margin: 0 0 16px; line-height: 1.45; letter-spacing: .02em; }
+.card .tzh { font-size: 16px; font-weight: 400; color: var(--text); opacity: .85; margin: 0 0 16px; line-height: 1.45; letter-spacing: .02em; }
 .zh { font-family: var(--sans); font-size: 15px; color: var(--text-2); line-height: 1.8; margin: -6px 0 18px; padding-left: 12px; border-left: 2px solid var(--border); }
 .zh.hidden { display: none; }
 
@@ -436,6 +455,17 @@ footer.site { margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--b
   .body { font-size: 17px; }
   .article-head h1 { font-size: 21px; }
   .title-zh { font-size: 21px; }
+  /* 2026-12-17 端端定：手机端不动，保持「首页纯文字卡片」原样 ——
+     序号和头条放大只在网页端生效；手机上屏幕窄，序号列会挤掉正文宽度。 */
+  .card { display: block; padding: 16px 18px; }
+  .card .num { display: none; }
+  .card h2 { font-size: 17px; }
+  .card .tzh { font-size: 17px; }
+  .card p { display: block; -webkit-line-clamp: unset; overflow: visible; }
+  .card.lead { padding: 16px 18px; }
+  .card.lead h2 { font-size: 17px; font-weight: 600; line-height: 1.45; }
+  .card.lead .tzh { font-size: 17px; }
+  .card.lead p { font-size: 14px; -webkit-line-clamp: unset; }
 }
 
 /* ---------- 霓虹动效（2026-12-16 端端定） ----------
