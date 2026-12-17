@@ -784,7 +784,6 @@
           '<div class="article-head"><h1>' + linkify(art.title) + "</h1>" +
           (art.title_zh ? '<div class="title-zh">' + esc(art.title_zh) + "</div>" : "") +
           '<div class="sub"><span>' + catLabel(art) + "</span>" +
-          "<span>" + esc(art.date || "") + "</span>" +
           "<span>" + w + " 词 · 约 " + minutes(w) + " 分钟</span>" +
           (art.link ? '<a href="' + esc(art.link) + '" target="_blank" rel="noopener">原文 ' + esc(art.source || "") + " ↗</a>" : "") +
           "</div></div>" +

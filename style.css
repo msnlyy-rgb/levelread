@@ -214,7 +214,12 @@ nav.tabs button {
 }
 nav.tabs button.on { background: var(--accent-soft); color: var(--accent-text); border-color: transparent; font-weight: 600; }
 
-.day { margin: 26px 0 10px; font-size: 13px; color: var(--text-3); letter-spacing: .02em; }
+/* 日期分组标题：A 档（2026-12-17 端端定）—— 18px / 650 / 品牌绿 / 上下留白加大。
+   原来是 13px + 最淡一档灰，几乎被忽略。现在它是首页的视觉锚点，按日期归档一眼可辨。 */
+.day {
+  margin: 32px 0 12px; font-size: 18px; font-weight: 650;
+  color: var(--accent-text); letter-spacing: .02em;
+}
 
 .card {
   display: block; background: var(--surface); border: 1px solid var(--border);
