@@ -218,7 +218,14 @@ nav.tabs button.on { background: var(--accent-soft); color: var(--accent-text); 
    原来是 13px + 最淡一档灰，几乎被忽略。现在它是首页的视觉锚点，按日期归档一眼可辨。 */
 .day {
   margin: 32px 0 12px; font-size: 18px; font-weight: 650;
-  color: var(--accent-text); letter-spacing: .02em;
+  color: var(--neon-core); letter-spacing: .02em;
+  /* 与站名同一套灯管参数（2026-12-17 端端定）：浅色灯芯 #17a84f 纯绿，深色灯芯 #f6f0e4 暖白，
+     光晕都是品牌绿。所有日期外观统一，不做加强、不闪烁 —— 一屏多个日期同时抽动会像页面坏了 */
+  text-shadow:
+    0 0 2px var(--neon-glow),
+    0 0 8px var(--neon-glow),
+    0 0 18px var(--neon-glow),
+    0 0 34px var(--neon-glow);
 }
 
 .card {
