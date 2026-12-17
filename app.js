@@ -434,7 +434,10 @@
       }
       set(LS.streak, s);
     },
-    streak: function () { return get(LS.streak, { last: null, count: 0 }).count || 0; }
+    streak: function () {
+      var s = get(LS.streak, { last: null, count: 0 });
+      return s.last && daysBetween(s.last, today()) <= 1 ? (s.count || 0) : 0;
+    }
   };
 
   var WB = {
@@ -574,6 +577,17 @@
     return d.getFullYear() + "-" + (m < 10 ? "0" + m : m) + "-" + (day < 10 ? "0" + day : day);
   }
 
+  function readingCard(a, label, done, streak) {
+    var level = get(LS.level, "1");
+    var words = (a.words && a.words[level]) || 0;
+    return '<a class="today-card" href="article.html?id=' + encodeURIComponent(a.id) + '"><div class="today-kicker">' + esc(label) + '</div>' +
+      '<h1>' + esc(a.title) + '</h1>' +
+      (a.title_zh ? '<div class="today-title-zh">' + esc(a.title_zh) + '</div>' : '') +
+      '<div class="today-meta"><span>' + catLabel(a) + '</span><span>Level ' + esc(level) + '</span><span>' + words + ' 词 · 约 ' + minutes(words) + ' 分钟</span></div>' +
+      '<div class="today-bottom"><span>' + (done ? '今日阅读已完成' : '连续阅读 ' + streak + ' 天') + '</span>' +
+      '<span class="today-cta">' + (done ? '再读一遍' : '开始今日阅读') + ' <span aria-hidden="true">→</span></span></div></a>';
+  }
+
   /* ---------- 首页（不做分类 tab，按日期倒序直接列全部文章） ---------- */
   function initIndex() {
     var app = document.getElementById("app");
@@ -589,6 +603,17 @@
       live.forEach(function (a) { (byDay[a.date] = byDay[a.date] || []).push(a); });
       var days = Object.keys(byDay).sort().reverse();
       var html = head({ guide: true });
+      var todayArticle = live.filter(function (a) { return a.date === today; })[0];
+      var latestUnread = live.filter(function (a) { return !Read.has(a.id); }).sort(function (a, b) { return (b.date || "").localeCompare(a.date || ""); })[0];
+      var pick = todayArticle && !Read.has(todayArticle.id) ? todayArticle : (latestUnread || todayArticle || live[0]);
+      var todayDone = todayArticle && Read.has(todayArticle.id);
+      var readToday = Object.keys(Read.all()).filter(function (id) { return Read.all()[id] === today; }).length;
+      if (pick) {
+        var label = todayDone ? (latestUnread && latestUnread.id !== todayArticle.id ? '今日已完成 · 接着读一篇' : '今日阅读已完成') :
+          (pick.date === today ? '今日阅读' : '今日推荐 · 最新未读');
+        html += readingCard(pick, label, !!todayDone && pick.id === todayArticle.id, Read.streak()) +
+          '<div class="today-progress">今天读了 ' + readToday + ' 篇 <span>·</span> 连续 ' + Read.streak() + ' 天</div>';
+      }
       var first = true;
       days.forEach(function (d) {
         html += '<div class="day">' + d + "</div>";
@@ -786,6 +811,31 @@
         return html + "</div></div>";
       }
 
+      function renderLearningSummary() {
+        var quiz = art.quiz || [];
+        var saved = (get(LS.quiz, {})[id]) || {};
+        var answered = 0, right = 0;
+        quiz.forEach(function (q, i) {
+          if (saved[i] !== undefined) { answered++; if (saved[i] === q.answer) right++; }
+        });
+        var words = WB.all().filter(function (w) { return w.aid === id; }).length;
+        var complete = answered === quiz.length && Read.has(id);
+        var html = '<section class="learning-summary' + (complete ? ' complete' : '') + '"><div class="summary-heading"><div><div class="summary-kicker">本篇学习小结</div><h3>' +
+          (complete ? '今天又完成了一篇阅读' : '把这篇文章读完') + '</h3></div>' + (complete ? '<span class="summary-check" aria-label="已完成">✓</span>' : '') + '</div>';
+        var quizValue = answered === quiz.length ? right + ' / ' + quiz.length : answered + ' / ' + quiz.length;
+        html += '<div class="summary-stats">' + (quiz.length ? '<div><strong>' + quizValue + '</strong><span>' + (answered === quiz.length ? '测验答对' : '题已作答') + '</span></div>' : '') +
+          '<div><strong>' + words + '</strong><span>本篇已收词</span></div>' +
+          '<div><strong>' + (Read.has(id) ? '已读' : '待完成') + '</strong><span>阅读状态</span></div></div>';
+        if (complete) {
+          html += '<p class="summary-note">测验完成，文章已标记为已读。生词会进入你的复习列表。</p><a class="summary-cta" href="index.html">继续下一篇 <span aria-hidden="true">→</span></a>';
+        } else if (answered < quiz.length && quiz.length) {
+          html += '<button class="summary-cta" id="summaryQuiz">继续完成测验 <span aria-hidden="true">→</span></button>';
+        } else {
+          html += '<button class="summary-cta" id="summaryRead">标记已读，完成本篇 <span aria-hidden="true">→</span></button>';
+        }
+        return html + '</section>';
+      }
+
       function render() {
         var w = art.levels[level].body.split(/\s+/).length;
         var html = head() +
@@ -808,7 +858,7 @@
           '<button id="readBtn">' + (Read.has(id) ? "已读 ✓" : "标记已读") + "</button>" +
           '<a class="btn" href="wordbook.html">生词本</a>' +
           "</div>" +
-          renderVocab() + renderQuiz() + foot();
+          renderVocab() + renderQuiz() + renderLearningSummary() + foot();
         app.innerHTML = html;
         bindHead();
         setupPlayer();
@@ -828,6 +878,13 @@
         };
         document.getElementById("readBtn").onclick = function () {
           Read.mark(id); render();
+        };
+        var summaryRead = document.getElementById("summaryRead");
+        if (summaryRead) summaryRead.onclick = function () { Read.mark(id); render(); };
+        var summaryQuiz = document.getElementById("summaryQuiz");
+        if (summaryQuiz) summaryQuiz.onclick = function () {
+          var quiz = app.querySelector(".quiz");
+          if (quiz) quiz.scrollIntoView({ behavior: "smooth", block: "start" });
         };
 
         var rdPlay = document.getElementById("rdPlay");
