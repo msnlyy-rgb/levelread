@@ -589,17 +589,18 @@
       live.forEach(function (a) { (byDay[a.date] = byDay[a.date] || []).push(a); });
       var days = Object.keys(byDay).sort().reverse();
       var html = head({ guide: true });
-      var seq = 0;
+      var first = true;
       days.forEach(function (d) {
         html += '<div class="day">' + d + "</div>";
         byDay[d].forEach(function (a) {
           var w = (a.words && a.words[a.level || "2"]) || 0;
-          /* 2026-12-17 端端定：首页不配图，纯排版造视觉中心 = 大号序号 + 头条放大。
-             序号全局连续（01、02…），头条（最新一天的第一篇）标题与序号都放大。 */
-          seq++;
-          var lead = seq === 1;
+          /* 2026-12-17 端端定：首页不配图，纯排版造视觉中心 = 头条放大 + 左侧阅读状态点。
+             序号（01、02…）只是装饰，信息量为零，换成状态点：未读空心环、已读实心灯芯，
+             左侧视觉锚点保留（标题左边缘仍对齐成一条线），还多了一层「这篇读没读过」的信息。 */
+          var lead = first; first = false;
+          var done = Read.has(a.id);
           html += '<a class="card' + (lead ? " lead" : "") + '" href="article.html?id=' + encodeURIComponent(a.id) + '">' +
-            '<span class="num">' + (seq < 10 ? "0" + seq : seq) + "</span>" +
+            '<span class="dot' + (done ? " on" : "") + '" role="img" aria-label="' + (done ? "已读" : "未读") + '"></span>' +
             '<div class="cbody">' +
             "<h2>" + esc(a.title) + "</h2>" +
             (a.title_zh ? '<div class="tzh">' + esc(a.title_zh) + "</div>" : "") +
@@ -607,7 +608,7 @@
             '<div class="row"><span class="tag">' + catLabel(a) + "</span>" +
             '<span class="tag">' + esc(a.source || "") + "</span>" +
             "<span>" + w + " 词 · 约 " + minutes(w) + " 分钟</span>" +
-            (Read.has(a.id) ? '<span class="tag read">已读</span>' : "") +
+            (done ? '<span class="tag read">已读</span>' : "") +
             "</div></div></a>";
         });
       });

@@ -111,22 +111,6 @@
   "image": "img/2026-12-15-students-sell-campus-entry-to-china-s.webp"
  },
  {
-  "id": "2026-12-15-oracle-resells-microsoft-s-abandoned-gpu-cluster",
-  "date": "2026-12-15",
-  "title": "Oracle Resells Microsoft's Abandoned GPU Cluster at a Premium",
-  "title_zh": "甲骨文以溢价转售微软的弃用GPU集群",
-  "summary": "Oracle says it resold a GPU cluster that Microsoft did not renew, at a 12% higher price, to a new customer.",
-  "category": "tech",
-  "sub": "",
-  "source": "TechCrunch",
-  "words": {
-   "1": 132,
-   "2": 165,
-   "3": 338
-  },
-  "image": "img/2026-12-15-oracle-resells-microsoft-s-abandoned-gpu-cluster.webp"
- },
- {
   "id": "2026-12-15-fake-job-offer-traps-thai-couple-in",
   "date": "2026-12-15",
   "title": "Fake Job Offer Traps Thai Couple in Cambodia Scam Compound",
@@ -141,21 +125,5 @@
    "3": 289
   },
   "image": "img/2026-12-15-fake-job-offer-traps-thai-couple-in.webp"
- },
- {
-  "id": "2026-12-15-araujo-has-doubts-about-permanent-liverpool-move",
-  "date": "2026-12-15",
-  "title": "Araujo Has Doubts About Permanent Liverpool Move",
-  "title_zh": "阿劳霍对永久转会利物浦心存疑虑",
-  "summary": "Ronald Araujo is unsure about joining Liverpool permanently, while Barcelona may lower his €55m price and other clubs show interest.",
-  "category": "football",
-  "sub": "",
-  "source": "Football365",
-  "words": {
-   "1": 131,
-   "2": 200,
-   "3": 269
-  },
-  "image": "img/2026-12-15-araujo-has-doubts-about-permanent-liverpool-move.webp"
  }
 ]

@@ -17,7 +17,6 @@
   --ok: #1aa34a;
   --wrong-bg: #fbeae4;
   --img-filter: none;        /* 配图亮度：浅色原样 */
-  --num: #17a84f;            /* 序号色：与站名灯芯同色（2026-12-17 端端定：浅色要纯净绿，不要墨绿） */
   /* 霓虹光晕 + 动效（2026-12-16 端端定：浅色与深色完全一致，都要光晕、都要闪） */
   --neon-ring: 0 0 0 1px rgba(29, 185, 84, .55), 0 0 10px rgba(29, 185, 84, .4), 0 0 22px rgba(29, 185, 84, .22);
   --neon-ring-hi: 0 0 0 1px rgba(29, 185, 84, .8), 0 0 16px rgba(29, 185, 84, .6), 0 0 34px rgba(29, 185, 84, .36);
@@ -54,7 +53,6 @@
     --ok: #1ed760;
     --wrong-bg: #3a2a22;
     --img-filter: brightness(.9);   /* 配图是米色底，暖深色页面上会刺眼，压暗一档 */
-    --num: #1ed760;
     /* 霓虹光晕 + 动效：站名坏灯闪烁、选中态呼吸 */
     --neon-ring: 0 0 0 1px rgba(30, 215, 96, .55), 0 0 10px rgba(30, 215, 96, .55), 0 0 22px rgba(30, 215, 96, .28);
     --neon-ring-hi: 0 0 0 1px rgba(30, 215, 96, .8), 0 0 16px rgba(30, 215, 96, .8), 0 0 34px rgba(30, 215, 96, .45);
@@ -85,7 +83,6 @@
   --ok: #1ed760;
   --wrong-bg: #3a2a22;
   --img-filter: brightness(.9);
-  --num: #1ed760;
   --neon-ring: 0 0 0 1px rgba(30, 215, 96, .55), 0 0 10px rgba(30, 215, 96, .55), 0 0 22px rgba(30, 215, 96, .28);
   --neon-ring-hi: 0 0 0 1px rgba(30, 215, 96, .8), 0 0 16px rgba(30, 215, 96, .8), 0 0 34px rgba(30, 215, 96, .45);
   --neon-ring-soft: 0 0 8px rgba(30, 215, 96, .28);
@@ -240,13 +237,24 @@ nav.tabs button.on { background: var(--accent-soft); color: var(--accent-text); 
   border-radius: var(--radius); padding: 16px 18px; margin-bottom: 12px;
 }
 .card:hover { border-color: var(--accent); }
-/* 序号列：固定宽度，所有卡片的标题左边缘对齐，扫读时有一条整齐的线 */
-.card .num {
-  flex: none; width: 48px; font-size: 26px; font-weight: 500; line-height: 1.15;
-  color: var(--num); opacity: .5; font-variant-numeric: tabular-nums; letter-spacing: -.02em;
+/* 阅读状态点（2026-12-17 端端定，B 方案）：替代原来的 01、02 序号。
+   序号纯装饰、信息量为零；状态点既保留左侧视觉锚点（所有卡片标题左边缘仍对齐成一条线），
+   又告诉用户这篇读没读过：未读 = 空心环，已读 = 实心灯芯 + 品牌绿光晕（与站名、日期同一套霓虹参数）。
+   固定 48px 列宽，圆点与标题首行对齐，扫读时视线不会跳。 */
+.card .dot {
+  flex: none; width: 48px; height: 23px;   /* 23px ≈ h2 首行行高（16px × 1.45） */
+  display: flex; align-items: center;
+}
+.card .dot::before {
+  content: ""; width: 9px; height: 9px; border-radius: 50%; box-sizing: border-box;
+  border: 1.5px solid var(--text-3); opacity: .5;
+}
+.card:hover .dot::before { border-color: var(--accent); opacity: .9; }
+.card .dot.on::before {
+  border-color: transparent; background: var(--neon-core); opacity: 1;
+  box-shadow: 0 0 6px var(--neon-glow), 0 0 14px var(--neon-glow);
 }
 .card .cbody { min-width: 0; flex: 1; }
-.card:hover .num { opacity: .8; }
 /* 间距规则：同组（英文↔中文标题）要近，跨组（标题↔摘要/信息行）要远，一眼能看出分组 */
 .card h2 { margin: 0 0 10px; font-size: 16px; font-weight: 600; line-height: 1.45; letter-spacing: -.005em; }
 .card p {
@@ -255,10 +263,11 @@ nav.tabs button.on { background: var(--accent-soft); color: var(--accent-text); 
 }
 .card .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 12px; color: var(--text-3); }
 
-/* 头条（最新一天的第一篇）：序号和标题都放大，摘要放开到三行 —— 纯排版造视觉中心。
+/* 头条（最新一天的第一篇）：状态点和标题都放大，摘要放开到三行 —— 纯排版造视觉中心。
    左右内边距与普通卡片一致，保证所有标题左边缘严格对齐成一条线。 */
 .card.lead { padding: 20px 18px; }
-.card.lead .num { font-size: 38px; opacity: 1; }
+.card.lead .dot { height: 30px; }   /* 头条 h2 22px × 1.35 */
+.card.lead .dot::before { width: 11px; height: 11px; }
 .card.lead h2 { font-size: 22px; font-weight: 650; line-height: 1.35; }
 .card.lead .tzh { font-size: 19px; }
 .card.lead p { font-size: 15px; -webkit-line-clamp: 3; }
@@ -275,6 +284,8 @@ nav.tabs button.on { background: var(--accent-soft); color: var(--accent-text); 
 
 .tag { padding: 2px 8px; border-radius: 999px; background: var(--muted); color: var(--text-2); }
 .tag.read { background: var(--accent-soft); color: var(--accent-text); }
+/* 网页端已读状态由左侧圆点表达，信息行里的「已读」标签就重复了，只在手机端（没有圆点列）保留 */
+@media (min-width: 521px) { .card .tag.read { display: none; } }
 
 .article-head h1 { font-size: 24px; line-height: 1.35; margin: 4px 0 14px; font-weight: 650; letter-spacing: -.005em; }
 .article-head .sub { font-size: 13px; color: var(--text-2); display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
@@ -305,7 +316,24 @@ nav.tabs button.on { background: var(--accent-soft); color: var(--accent-text); 
   flex: 1; height: 16px; display: flex; align-items: center; cursor: pointer;
 }
 .reader .bar .track { width: 100%; height: 3px; border-radius: 2px; background: var(--border); position: relative; }
-.reader .bar .fill { position: absolute; left: 0; top: 0; height: 3px; border-radius: 2px; background: var(--accent); width: 0; }
+/* 进度条霓虹（2026-12-17 端端定）：按约定的两种模式走 —— 浅色纯绿灯芯 + 弱光晕，
+   深色暖白灯芯 + 绿光晕。直接复用站名那套 --neon-core / --neon-glow，不另起一套颜色。
+   静态光晕、不呼吸 —— 旁边播放键已经在呼吸，两个同时动会乱。 */
+.reader .bar .fill {
+  position: absolute; left: 0; top: 0; height: 3px; border-radius: 2px; width: 0;
+  background: var(--neon-core);
+  box-shadow: 0 0 2px var(--neon-glow), 0 0 6px var(--neon-glow), 0 0 12px var(--neon-glow);
+}
+/* 进度头：一个小圆点标出当前位置，拖到哪一眼能看出来 */
+.reader .bar .fill::after {
+  content: ""; position: absolute; right: -4px; top: 50%; width: 8px; height: 8px; margin-top: -4px;
+  border-radius: 50%; background: var(--neon-core);
+  box-shadow: 0 0 2px var(--neon-glow), 0 0 8px var(--neon-glow), 0 0 16px var(--neon-glow);
+}
+.reader .bar:hover .fill,
+.reader .bar:hover .fill::after {
+  box-shadow: 0 0 2px var(--neon-glow), 0 0 8px var(--neon-glow), 0 0 18px var(--neon-glow), 0 0 30px var(--neon-glow);
+}
 .reader .pos { font-size: 12px; color: var(--text-2); font-variant-numeric: tabular-nums; flex: none; min-width: 62px; text-align: right; }
 .reader .rate {
   font: inherit; font-size: 12px; padding: 4px 8px; border-radius: 8px; flex: none;
@@ -456,9 +484,10 @@ footer.site { margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--b
   .article-head h1 { font-size: 21px; }
   .title-zh { font-size: 21px; }
   /* 2026-12-17 端端定：手机端不动，保持「首页纯文字卡片」原样 ——
-     序号和头条放大只在网页端生效；手机上屏幕窄，序号列会挤掉正文宽度。 */
+     状态点和头条放大只在网页端生效；手机上屏幕窄，左侧那一列会挤掉正文宽度。
+     手机没有状态点，所以信息行里的「已读」标签在手机上保留。 */
   .card { display: block; padding: 16px 18px; }
-  .card .num { display: none; }
+  .card .dot { display: none; }
   .card h2 { font-size: 17px; }
   .card .tzh { font-size: 17px; }
   .card p { display: block; -webkit-line-clamp: unset; overflow: visible; }
