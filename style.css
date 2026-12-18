@@ -132,7 +132,8 @@ a { color: inherit; text-decoration: none; }
 
 .wrap { max-width: 720px; margin: 0 auto; padding: 20px 18px 72px; }
 
-/* 页头：吸顶时保持毛玻璃，底部渐隐融入内容，不用横线或硬边框。 */
+/* 页头：吸顶时保持毛玻璃，底部与左右边缘渐隐融入内容，不用横线或硬边框。
+   该规则作用于首页、文章内页和其他页面共用的 header.site。 */
 header.site {
   display: flex; align-items: center; justify-content: space-between;
   gap: 12px; margin: 0 -18px 20px; padding: 12px 18px 14px;
@@ -147,6 +148,8 @@ header.site::before {
   background: linear-gradient(to bottom, var(--bg-glass) 0%, color-mix(in srgb, var(--bg-glass) 72%, transparent) 66%, transparent 100%);
   -webkit-backdrop-filter: blur(14px) saturate(1.35);
   backdrop-filter: blur(14px) saturate(1.35);
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 8%, #000 92%, transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0%, #000 8%, #000 92%, transparent 100%);
   transition: opacity .2s ease;
 }
 header.site.is-scrolled::before { opacity: 1; }
