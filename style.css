@@ -23,9 +23,8 @@
   --neon-ring-soft: 0 0 8px rgba(29, 185, 84, .28);
   --neon-anim: neon-breath 2.6s ease-in-out infinite;
   --name-anim: neon-flicker 13s linear infinite, neon-shimmer 5.9s ease-in-out infinite;
-  /* 吸顶页头：毛玻璃底 + 滚动后的淡阴影（2026-12-16 端端定） */
-  --bg-glass: rgba(255, 255, 255, .82);
-  --head-shadow: rgba(0, 0, 0, .14);
+  /* 页头只在滚动时显出毛玻璃，不铺常驻整条底板 */
+  --bg-glass: rgba(255, 255, 255, .72);
   --glass-surface: rgba(255, 255, 255, .40);
   --glass-strong: rgba(255, 255, 255, .56);
   --glass-border: rgba(255, 255, 255, .88);
@@ -66,8 +65,7 @@
     --neon-ring-soft: 0 0 8px rgba(30, 215, 96, .28);
     --neon-anim: neon-breath 2.6s ease-in-out infinite;
     --name-anim: neon-flicker 13s linear infinite, neon-shimmer 5.9s ease-in-out infinite;
-    --bg-glass: rgba(28, 26, 23, .82);
-    --head-shadow: rgba(0, 0, 0, .55);
+    --bg-glass: rgba(28, 26, 23, .72);
     --glass-surface: rgba(48, 45, 39, .43);
     --glass-strong: rgba(38, 35, 30, .62);
     --glass-border: rgba(240, 230, 210, .24);
@@ -102,8 +100,7 @@
   --neon-ring-soft: 0 0 8px rgba(30, 215, 96, .28);
   --neon-anim: neon-breath 2.6s ease-in-out infinite;
   --name-anim: neon-flicker 13s linear infinite, neon-shimmer 5.9s ease-in-out infinite;
-  --bg-glass: rgba(28, 26, 23, .82);
-  --head-shadow: rgba(0, 0, 0, .55);
+  --bg-glass: rgba(28, 26, 23, .72);
   --glass-surface: rgba(48, 45, 39, .43);
   --glass-strong: rgba(38, 35, 30, .62);
   --glass-border: rgba(240, 230, 210, .24);
@@ -135,36 +132,26 @@ a { color: inherit; text-decoration: none; }
 
 .wrap { max-width: 720px; margin: 0 auto; padding: 20px 18px 72px; }
 
-/* 页头：整条吸顶常驻（2026-12-16 端端定）。原来的 border-bottom 横线已去掉，
-   层次改由「毛玻璃底 + 滚动后淡阴影」承担。
-   - sticky 只在父容器范围内活动：首页/文章页/生词本的父容器是 .wrap（整页高），没问题；
-     说明页的页头被包在 <div id="head"> 里，所以下面把 #head 设成 display: contents，
-     让页头的包含块回到 .wrap，否则说明页吸不住。
-   - margin 0 -18px + padding 0 18px：抵消 .wrap 的左右内边距，让毛玻璃底铺满整条。 */
+/* 页头：吸顶时保持毛玻璃，底部渐隐融入内容，不用横线或硬边框。 */
 header.site {
   display: flex; align-items: center; justify-content: space-between;
   gap: 12px; margin: 0 -18px 20px; padding: 12px 18px 14px;
   position: sticky; top: 0; z-index: 30;
-  background: var(--bg-glass);
-  -webkit-backdrop-filter: blur(12px) saturate(1.4);
-  backdrop-filter: blur(12px) saturate(1.4);
-  border-bottom: 1px solid var(--glass-border);
+  isolation: isolate;
+  background: transparent;
 }
+header.site::before {
+  content: ""; position: absolute; z-index: -1; pointer-events: none;
+  inset: 0 -18px -22px;
+  opacity: 0;
+  background: linear-gradient(to bottom, var(--bg-glass) 0%, color-mix(in srgb, var(--bg-glass) 72%, transparent) 66%, transparent 100%);
+  -webkit-backdrop-filter: blur(14px) saturate(1.35);
+  backdrop-filter: blur(14px) saturate(1.35);
+  transition: opacity .2s ease;
+}
+header.site.is-scrolled::before { opacity: 1; }
 /* 说明页：让 #head 不参与布局，页头直接挂在 .wrap 下，吸顶才生效 */
 #head { display: contents; }
-
-/* 滚动后才出现的淡阴影：纯 CSS 滚动驱动动画，零 JS。
-   不支持的浏览器（animation-timeline 未实现）整段跳过 → 没有阴影，但吸顶和毛玻璃照常。 */
-@supports (animation-timeline: scroll()) {
-  header.site {
-    animation: head-shadow linear both;
-    animation-timeline: scroll(root);
-  }
-}
-@keyframes head-shadow {
-  from { box-shadow: 0 8px 24px -14px transparent; }
-  to { box-shadow: 0 8px 24px -14px var(--head-shadow); }
-}
 /* 站名：霓虹灯管字。圆体笔画圆，接近灯管；不要底板和边框，只留发光 */
 header.site .name {
   display: inline-flex; align-items: baseline; gap: 12px;
@@ -188,7 +175,8 @@ header.site .meta { font-size: 13px; color: var(--text-2); }
 header.site .theme-btn {
   display: inline-flex; align-items: center; gap: 5px;
   font: inherit; font-size: 12px; padding: 4px 10px; border-radius: 999px;
-  border: 1px solid var(--border); background: transparent; color: var(--text-2); cursor: pointer;
+  border: 1px solid var(--border); background: color-mix(in srgb, var(--glass-surface) 35%, transparent);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); color: var(--text-2); cursor: pointer;
 }
 header.site .theme-btn:hover { border-color: var(--accent); color: var(--accent-text); }
 header.site .theme-btn svg { width: 13px; height: 13px; flex: none; }
@@ -196,7 +184,8 @@ header.site .theme-btn svg { width: 13px; height: 13px; flex: none; }
 header.site .guide-btn {
   display: inline-flex; align-items: center; gap: 5px;
   font-size: 12px; padding: 4px 10px; border-radius: 999px;
-  border: 1px solid var(--border); background: transparent; color: var(--text-2); cursor: pointer;
+  border: 1px solid var(--border); background: color-mix(in srgb, var(--glass-surface) 35%, transparent);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); color: var(--text-2); cursor: pointer;
 }
 header.site .guide-btn:hover { border-color: var(--accent); color: var(--accent-text); }
 header.site .guide-btn svg { width: 13px; height: 13px; flex: none; }
@@ -259,7 +248,7 @@ nav.tabs button.on { background: var(--accent-soft); color: var(--accent-text); 
 
 /* 今日阅读入口：用单块低对比度强调区域承接首页第一步 */
 .today-card {
-  display: block; margin: 22px 0 4px; padding: 22px 24px; border: 1px solid var(--border);
+  display: block; margin: 0 0 4px; padding: 22px 24px; border: 1px solid var(--border);
   border-color: var(--glass-border); border-radius: 14px;
   background: linear-gradient(135deg, var(--glass-strong), var(--glass-surface));
   -webkit-backdrop-filter: blur(26px) saturate(1.65);
@@ -268,6 +257,7 @@ nav.tabs button.on { background: var(--accent-soft); color: var(--accent-text); 
   color: inherit; text-decoration: none; cursor: pointer; transition: border-color .18s ease, transform .18s ease, box-shadow .18s ease;
 }
 .today-card:hover { border-color: var(--accent); transform: translateY(-1px); box-shadow: inset 0 1px 0 var(--glass-highlight), 0 16px 36px var(--glass-shadow); }
+.day.today-day { margin: 0 0 10px; }
 .today-kicker, .summary-kicker { color: var(--neon-core); font-size: 18px; line-height: 1.2; font-weight: 650; letter-spacing: .045em; }
 .today-card h1 { margin: 8px 0 4px; font-size: 22px; font-weight: 650; line-height: 1.35; }
 .today-title-zh { color: var(--text-2); font-size: 15px; }

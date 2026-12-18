@@ -527,6 +527,14 @@
   }
 
   function bindHead() {
+    var h = document.querySelector("header.site");
+    if (h) {
+      var syncHeaderSurface = function () {
+        h.classList.toggle("is-scrolled", window.scrollY > 12);
+      };
+      window.addEventListener("scroll", syncHeaderSurface, { passive: true });
+      syncHeaderSurface();
+    }
     var b = document.getElementById("themeBtn");
     if (!b) return;
     b.onclick = function () {
@@ -611,13 +619,16 @@
       if (pick) {
         var label = todayDone ? (latestUnread && latestUnread.id !== todayArticle.id ? '今日已完成 · 接着读一篇' : '今日阅读已完成') :
           (pick.date === today ? '今日阅读' : '今日推荐 · 最新未读');
-        html += readingCard(pick, label, !!todayDone && pick.id === todayArticle.id, Read.streak()) +
-          '<div class="today-progress">今天读了 ' + readToday + ' 篇 <span>·</span> 连续 ' + Read.streak() + ' 天</div>';
+        html += '<div class="day today-day">' + esc(pick.date || today) + '</div>' +
+          readingCard(pick, label, !!todayDone && pick.id === todayArticle.id, Read.streak()) +
+          '<div class="today-progress">今天读了 ' + readToday + ' 篇</div>';
       }
       var first = true;
       days.forEach(function (d) {
+        var articles = byDay[d].filter(function (a) { return !pick || a.id !== pick.id; });
+        if (!articles.length) return;
         html += '<div class="day">' + d + "</div>";
-        byDay[d].forEach(function (a) {
+        articles.forEach(function (a) {
           var w = (a.words && a.words[a.level || "2"]) || 0;
           /* 2026-12-17 端端定：首页不配图，纯排版造视觉中心 = 头条放大 + 左侧阅读状态点。
              序号（01、02…）只是装饰，信息量为零，换成状态点：未读空心环、已读实心灯芯，
