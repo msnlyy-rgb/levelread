@@ -1,5 +1,117 @@
 [
  {
+  "id": "2026-12-27-what-a-voice-may-reveal-about-aging",
+  "date": "2026-12-27",
+  "title": "What a Voice May Reveal About Aging",
+  "title_zh": "声音可能透露哪些衰老线索？",
+  "summary": "A study explores links between speech patterns and biological aging.",
+  "category": "psych",
+  "sub": "",
+  "source": "ScienceDaily",
+  "words": {
+   "1": 92,
+   "2": 127,
+   "3": 218
+  },
+  "image": "img/2026-12-27-what-a-voice-may-reveal-about-aging.webp"
+ },
+ {
+  "id": "2026-12-26-when-a-classroom-went-offline",
+  "date": "2026-12-26",
+  "title": "When a Classroom Went Offline",
+  "title_zh": "课堂断网之后",
+  "summary": "An educator reflects on choosing between digital tools and paper.",
+  "category": "edu",
+  "sub": "",
+  "source": "EdSurge (Opinion)",
+  "words": {
+   "1": 88,
+   "2": 134,
+   "3": 201
+  },
+  "image": "img/2026-12-26-when-a-classroom-went-offline.webp"
+ },
+ {
+  "id": "2026-12-25-can-speech-help-screen-for-memory-changes",
+  "date": "2026-12-25",
+  "title": "Can Speech Help Screen for Memory Changes?",
+  "title_zh": "说话方式能帮助筛查记忆变化吗？",
+  "summary": "Penn State researchers explore language patterns as possible screening signals.",
+  "category": "psych",
+  "sub": "",
+  "source": "ScienceDaily",
+  "words": {
+   "1": 91,
+   "2": 136,
+   "3": 192
+  },
+  "image": "img/2026-12-25-can-speech-help-screen-for-memory-changes.webp"
+ },
+ {
+  "id": "2026-12-24-green-chile-and-life-in-the-mesilla",
+  "date": "2026-12-24",
+  "title": "Green Chile and Life in the Mesilla Valley",
+  "title_zh": "青辣椒与梅西利亚河谷的生活",
+  "summary": "Local crops help shape the food and culture of southern New Mexico.",
+  "category": "life",
+  "sub": "abroad",
+  "source": "Matador Network",
+  "words": {
+   "1": 94,
+   "2": 138,
+   "3": 222
+  },
+  "image": "img/2026-12-24-green-chile-and-life-in-the-mesilla.webp"
+ },
+ {
+  "id": "2026-12-23-keeping-some-speed-in-winter",
+  "date": "2026-12-23",
+  "title": "Keeping Some Speed in Winter",
+  "title_zh": "冬季训练保留一点速度",
+  "summary": "Short faster efforts can fit into a running maintenance routine.",
+  "category": "life",
+  "sub": "sport",
+  "source": "Runner's World",
+  "words": {
+   "1": 96,
+   "2": 137,
+   "3": 199
+  },
+  "image": "img/2026-12-23-keeping-some-speed-in-winter.webp"
+ },
+ {
+  "id": "2026-12-22-a-pocket-reader-with-a-trade-off",
+  "date": "2026-12-22",
+  "title": "A Pocket Reader with a Trade-Off",
+  "title_zh": "口袋阅读器的取舍",
+  "summary": "A compact e-reader offers a focused reading experience, with some limits.",
+  "category": "tech",
+  "sub": "",
+  "source": "TechCrunch",
+  "words": {
+   "1": 85,
+   "2": 149,
+   "3": 227
+  },
+  "image": "img/2026-12-22-a-pocket-reader-with-a-trade-off.webp"
+ },
+ {
+  "id": "2026-12-21-what-can-ai-toys-teach-children",
+  "date": "2026-12-21",
+  "title": "What Can AI Toys Teach Children?",
+  "title_zh": "AI 玩具能教会孩子什么？",
+  "summary": "Child development experts raise questions about toys that talk back.",
+  "category": "life",
+  "sub": "health",
+  "source": "NPR Health",
+  "words": {
+   "1": 83,
+   "2": 151,
+   "3": 239
+  },
+  "image": "img/2026-12-21-what-can-ai-toys-teach-children.webp"
+ },
+ {
   "id": "2026-12-20-alabama-s-reading-gains-follow-mississippi-s",
   "date": "2026-12-20",
   "title": "Alabama's Reading Gains Follow Mississippi's Path",
