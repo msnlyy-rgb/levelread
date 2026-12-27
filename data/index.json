@@ -1,5 +1,117 @@
 [
  {
+  "id": "2027-01-03-what-brains-share-at-a-live-concert",
+  "date": "2027-01-03",
+  "title": "What Brains Share at a Live Concert",
+  "title_zh": "现场音乐会上，大脑如何产生共鸣",
+  "summary": "Researchers measured musicians and listeners at the same time during live chamber performances.",
+  "category": "psych",
+  "sub": "",
+  "source": "Neuroscience News",
+  "words": {
+   "1": 92,
+   "2": 150,
+   "3": 208
+  },
+  "image": "img/2027-01-03-what-brains-share-at-a-live-concert.webp"
+ },
+ {
+  "id": "2027-01-02-fourth-graders-tell-their-own-stories-on",
+  "date": "2027-01-02",
+  "title": "Fourth Graders Tell Their Own Stories on Air",
+  "title_zh": "四年级学生用播客讲自己的故事",
+  "summary": "Young reporters asked teachers, family members and classmates about topics they wanted to understand.",
+  "category": "edu",
+  "sub": "",
+  "source": "NPR Education",
+  "words": {
+   "1": 87,
+   "2": 140,
+   "3": 209
+  },
+  "image": "img/2027-01-02-fourth-graders-tell-their-own-stories-on.webp"
+ },
+ {
+  "id": "2027-01-01-two-baboons-chose-the-harder-task",
+  "date": "2027-01-01",
+  "title": "Two Baboons Chose the Harder Task",
+  "title_zh": "两只狒狒选了更难的任务",
+  "summary": "A touchscreen experiment explores whether a challenge can be rewarding in its own right.",
+  "category": "psych",
+  "sub": "",
+  "source": "ScienceDaily",
+  "words": {
+   "1": 94,
+   "2": 146,
+   "3": 199
+  },
+  "image": "img/2027-01-01-two-baboons-chose-the-harder-task.webp"
+ },
+ {
+  "id": "2026-12-31-an-ancient-theater-on-a-ride-through",
+  "date": "2026-12-31",
+  "title": "An Ancient Theater on a Ride Through Antalya",
+  "title_zh": "骑行穿过安塔利亚，遇见古剧场",
+  "summary": "A bike ride in southern Türkiye takes a travel writer from fields and villages to Aspendos Theater.",
+  "category": "life",
+  "sub": "abroad",
+  "source": "Matador Network",
+  "words": {
+   "1": 86,
+   "2": 143,
+   "3": 212
+  },
+  "image": "img/2026-12-31-an-ancient-theater-on-a-ride-through.webp"
+ },
+ {
+  "id": "2026-12-30-how-easy-should-an-easy-run-feel",
+  "date": "2026-12-30",
+  "title": "How Easy Should an Easy Run Feel?",
+  "title_zh": "轻松跑应该有多轻松？",
+  "summary": "Running coaches explain how to judge effort as fitness, weather and terrain change.",
+  "category": "life",
+  "sub": "sport",
+  "source": "Runner's World",
+  "words": {
+   "1": 91,
+   "2": 150,
+   "3": 214
+  },
+  "image": "img/2026-12-30-how-easy-should-an-easy-run-feel.webp"
+ },
+ {
+  "id": "2026-12-29-a-to-do-app-opens-up-to",
+  "date": "2026-12-29",
+  "title": "A To-Do App Opens Up to AI Assistants",
+  "title_zh": "待办应用开始接入 AI 助手",
+  "summary": "Things is testing two ways for AI assistants to add tasks, with different access to existing lists.",
+  "category": "tech",
+  "sub": "",
+  "source": "TechCrunch",
+  "words": {
+   "1": 93,
+   "2": 158,
+   "3": 216
+  },
+  "image": "img/2026-12-29-a-to-do-app-opens-up-to.webp"
+ },
+ {
+  "id": "2026-12-28-sleep-habits-and-signs-of-brain-aging",
+  "date": "2026-12-28",
+  "title": "Sleep Habits and Signs of Brain Aging",
+  "title_zh": "睡眠习惯与大脑衰老迹象",
+  "summary": "Researchers compared reported sleep habits with brain scans from more than 23,000 adults.",
+  "category": "life",
+  "sub": "health",
+  "source": "ScienceDaily",
+  "words": {
+   "1": 90,
+   "2": 149,
+   "3": 221
+  },
+  "image": "img/2026-12-28-sleep-habits-and-signs-of-brain-aging.webp"
+ },
+ {
   "id": "2026-12-27-what-a-voice-may-reveal-about-aging",
   "date": "2026-12-27",
   "title": "What a Voice May Reveal About Aging",
