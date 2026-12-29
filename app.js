@@ -130,6 +130,8 @@
   var Speech = (function () {
     var synth = window.speechSynthesis || null;
     var st = { list: [], idx: 0, playing: false, paused: false, rate: 1, token: 0, timer: null, onChange: null, errs: 0, note: "" };
+    var paragraphEnds = [];
+    var restartOnResume = false;
 
     function voice() {
       if (!synth) return null;
@@ -161,7 +163,15 @@
     function speakCurrent() {
       if (!st.playing) return;
       if (st.idx >= st.list.length) { finish(); return; }
-      var text = st.list[st.idx];
+      var start = st.idx;
+      var end = paragraphEnds.find(function (i) { return i > start; }) || st.list.length;
+      var offsets = [];
+      var text = "";
+      for (var i = start; i < end; i++) {
+        if (text) text += " ";
+        offsets.push(text.length);
+        text += st.list[i];
+      }
       var myToken = ++st.token;
       var u = new SpeechSynthesisUtterance(text);
       u.lang = "en-US";
@@ -170,11 +180,17 @@
       if (v) u.voice = v;
 
       u.onstart = function () { if (myToken === st.token) st.errs = 0; };
+      u.onboundary = function (e) {
+        if (myToken !== st.token || !st.playing || st.paused) return;
+        var index = start;
+        for (var i = 1; i < offsets.length && offsets[i] <= e.charIndex; i++) index = start + i;
+        if (index !== st.idx) { st.idx = index; emit(); }
+      };
 
       var next = function () {
         if (myToken !== st.token || !st.playing) return;
         clearTimer();
-        st.idx += 1;
+        st.idx = end;
         if (st.idx >= st.list.length) { finish(); return; }
         emit();
         speakCurrent();
@@ -198,7 +214,7 @@
       st.timer = setTimeout(function () {
         if (myToken !== st.token || !st.playing) return;
         try { synth.cancel(); } catch (e) {}
-        st.idx += 1;
+        st.idx = end;
         if (st.idx >= st.list.length) { finish(); return; }
         emit();
         speakCurrent();
@@ -221,15 +237,27 @@
     return {
       supported: !!synth,
       state: st,
-      setList: function (arr) { st.list = arr || []; },
+      setList: function (arr, ends) { st.list = arr || []; paragraphEnds = ends || []; },
       setRate: function (r) {
         st.rate = r;
         if (st.playing && !st.paused) { try { synth.cancel(); } catch (e) {} speakCurrent(); }
-        else emit();
+        else { if (st.paused) restartOnResume = true; emit(); }
       },
       play: function () {
         if (!synth || !st.list.length) return;
-        if (st.playing && st.paused) { st.paused = false; st.note = ""; try { synth.resume(); } catch (e) {} emit(); return; }
+        if (st.playing && st.paused) {
+          st.paused = false; st.note = "";
+          if (restartOnResume) {
+            restartOnResume = false;
+            ++st.token;
+            try { synth.cancel(); synth.resume(); } catch (e) {}
+            speakCurrent();
+          } else {
+            try { synth.resume(); } catch (e) {}
+            emit();
+          }
+          return;
+        }
         if (st.playing) return;
         st.playing = true; st.paused = false; st.errs = 0; st.note = "";
         if (st.idx >= st.list.length) st.idx = 0;
@@ -245,6 +273,7 @@
       toggle: function () { if (st.playing && !st.paused) this.pause(); else this.play(); },
       stop: function () {
         st.playing = false; st.paused = false; st.idx = 0; st.note = ""; st.errs = 0;
+        restartOnResume = false;
         clearTimer();
         if (synth) { try { synth.cancel(); } catch (e) {} }
         emit();
@@ -252,6 +281,7 @@
       seek: function (i) {
         st.idx = Math.max(0, Math.min(st.list.length - 1, i));
         st.note = "";
+        if (st.paused) restartOnResume = true;
         if (st.playing && !st.paused) { try { synth.cancel(); } catch (e) {} speakCurrent(); }
         else emit();
       },
@@ -559,9 +589,10 @@
 
   /* 句子切分：保护常见缩写，避免在 Mr. / U.S. 处断句 */
   var ABBR = /\b(Mr|Mrs|Ms|Dr|Prof|Sr|Jr|St|vs|etc|No|Inc|Ltd|Co)\./g;
-  function splitSentences(p) {
+  function splitSentences(p, decimalSafe) {
     var safe = p.replace(ABBR, function (m) { return m.replace(/\./g, "\u0000"); });
     safe = safe.replace(/\b([A-Z])\.(?=[A-Z]\.)/g, "$1\u0000");
+    if (decimalSafe) safe = safe.replace(/(\d)\.(?=\d)/g, "$1\u0000");
     var parts = safe.match(/[^.!?]+[.!?]+["'”’)\]]*\s*|[^.!?]+$/g) || [safe];
     return parts.map(function (s) {
       return s.replace(/\u0000/g, ".").trim();
@@ -668,6 +699,7 @@
       var showZh = get(LS.zh, false);
       var dict = art.dict || {};
       var sentences = [];
+      var paragraphEnds = [];
       var rate = get(LS.rate, 1);
       var RATES = [0.8, 1, 1.2, 1.5];
       var player = Speech;
@@ -703,7 +735,7 @@
             player = Speech;
             Speech.state.rate = rate;
             Speech.state.onChange = syncReader;
-            Speech.setList(sentences);
+            Speech.setList(sentences, paragraphEnds);
             Speech.state.note = "音频加载失败，已改用浏览器朗读";
             syncReader();
           };
@@ -712,24 +744,27 @@
           player = Speech;
           Speech.state.rate = rate;
           Speech.state.onChange = syncReader;
-          Speech.setList(sentences);
+          Speech.setList(sentences, paragraphEnds);
         }
       }
 
       function renderBody() {
         var lv = art.levels[level];
+        var clip = (art.audio || {})[level];
         var paras = lv.body.split(/\n+/).filter(Boolean);
         var zhs = (lv.zh || "").split(/\n+/).filter(Boolean);
         sentences = [];
+        paragraphEnds = [];
         var html = '<div class="body">';
         paras.forEach(function (p, i) {
-          var ss = splitSentences(p);
+          var ss = splitSentences(p, !clip || !clip.file || clip.decimalSafe);
           html += "<p>";
           ss.forEach(function (s) {
             var n = sentences.length;
             sentences.push(s);
             html += '<span class="s" data-si="' + n + '">' + linkify(s) + "</span> ";
           });
+          paragraphEnds.push(sentences.length);
           html += "</p>";
           if (zhs[i]) html += '<div class="zh' + (showZh ? "" : " hidden") + '">' + esc(zhs[i]) + "</div>";
         });

@@ -1,6 +1,6 @@
 """为文章生成三级朗读音频（微软 edge-tts 神经语音）+ 句子时间表。
 
-- 音色：en-US-AriaNeural（美音女声）
+- 音色：en-US-AvaMultilingualNeural（美音女声）
 - 压缩：32 kbps 单声道 AAC @ 24 kHz（afconvert），单篇三级约 1.2 MB
 - 时间表：取词级时间戳，按前端同样的断句规则对齐到句子，用于精确高亮与点击跳转
 
@@ -26,7 +26,7 @@ BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ART_DIR = os.path.join(BASE, "data", "articles")
 AUDIO_DIR = os.path.join(BASE, "audio")
 
-VOICE = "en-US-AriaNeural"
+VOICE = "en-US-AvaMultilingualNeural"
 # 2026-12-16 端端定：16 kbps → 32 kbps，并把采样率钉在 24 kHz。
 # 实测（原 16 kbps 那版）：afconvert 在 16 kbps 下会**自动把采样率砍到 12000 Hz** 并加低通，
 # 高频（齿音 s/f/t/th）能量只剩源 mp3 的 75%，听起来发闷发混。
@@ -42,6 +42,7 @@ SENT_RE = re.compile(r"[^.!?]+[.!?]+[\"'”’)\]]*\s*|[^.!?]+$")
 def split_sentences(p):
     safe = ABBR.sub(lambda m: m.group(0).replace(".", "\u0000"), p)
     safe = re.sub(r"\b([A-Z])\.(?=[A-Z]\.)", lambda m: m.group(1) + "\u0000", safe)
+    safe = re.sub(r"(?<=\d)\.(?=\d)", "\u0000", safe)
     parts = SENT_RE.findall(safe) or [safe]
     out = []
     for s in parts:
@@ -125,14 +126,15 @@ def compress(src, dst):
 
 def build_level(body, out_dir, lv):
     sents = body_sentences(body)
-    text = " ".join(sents)
+    # 段落结构留给语音引擎，断句只用于对齐高亮与跳转。
+    text = body.strip()
     mp3 = os.path.join(out_dir, "L%s.mp3" % lv)
     words = asyncio.run(synth(text, mp3))
     m4a = os.path.join(out_dir, "L%s.m4a" % lv)
     ok = compress(mp3, m4a)
     os.remove(mp3)
     rel = "audio/%s/L%s.%s" % (os.path.basename(out_dir), lv, "m4a" if ok else "mp3")
-    return {"file": rel, "cues": align(sents, words)}, sents
+    return {"file": rel, "cues": align(sents, words), "decimalSafe": True}, sents
 
 
 def do_article(path, force=False):
